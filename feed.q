@@ -26,12 +26,14 @@ impK:0.02; impDecay:0.85;                     / impact per 100 shares, and how f
 pool:`ARCA`NSDQ`BATS`EDGX`EDGX`BATS`MLIT`INTL; / default router mix (lit-heavy, some dark/house)
 litPool:`ARCA`NSDQ`BATS`EDGX`EDGX`BATS;        / sweep the lit book only
 darkPool:`MLIT`MLIT`INTL;                      / midpoint and house only
-/ the four broker algos the wheel chooses between, and how each one behaves
+/ the five broker algos the wheel chooses between, and how each one behaves
 /   pTrade   share of ticks it sends a child     sMin,sRange  child size, in lots
 /   pPassive share of lit children that rest      route        which venue pool
-algoParams:([algo:`VWAP`POV`ARRIVAL`DARK]
-  pTrade:0.5 0.8 1.0 0.25; sMin:1 1 3 2; sRange:3 4 6 5;
-  pPassive:0.45 0.3 0.0 0.0; route:`pool`pool`lit`dark);
+/ VWAP and TWAP ignore pTrade and the size draw: they trade to a schedule (below).
+/ POV ignores them too: it takes a fixed share of each tick's volume.
+algoParams:([algo:`VWAP`TWAP`POV`ARRIVAL`DARK]
+  pTrade:0.5 1.0 0.8 1.0 0.25; sMin:1 1 1 3 2; sRange:3 3 4 6 5;
+  pPassive:0.45 0.45 0.3 0.0 0.0; route:`pool`pool`pool`lit`dark);
 algoNames:exec algo from 0!algoParams;
 lot:100; seq:0; nTick:0;                       / nTick counts timer ticks (100ms each)
 nid:{seq+:1; `$x,string seq};                 / monotonic id with a prefix
@@ -54,6 +56,23 @@ tapeVol:n#0f;                                  / shares the street printed this 
 eVol:{ x*19.5*lot*5.5%n };                     / what a sym prints in a tick, on average, at activity x
 H:300;                                         / a VWAP order's horizon: 30s, inside the 60s expiry
 capV:0.2;                                      / and it never takes more than 20% of a tick's volume
+povRate:0.1;                                   / POV: at most 10% of what the street prints in its name
+
+/ ── the closing auction ────────────────────────────────────────────────
+/ The day ends in an auction, NSE-style (rules from 7 Dec 2026): continuous trading
+/ stops, orders collect for ten minutes, and one price is struck that matches the
+/ most shares. A 385-minute day (375 continuous + 10 auction) scaled to dayLen:
+/   aucX0          continuous trading ends; the auction opens
+/   + 60% of it    market-on-close entry ends (limit orders only after)
+/   last 20%       the auction ends at a random moment in here, then uncrosses
+/ Between the uncross and the next open nothing trades.
+aucX0:375%385;
+aucW:1-aucX0;
+dayNo:{ (`long$.z.p-t0) div `long$dayLen };
+drawEnd:{ aucX0+aucW*0.8+0.2*first 1?1f };     / where today's random close falls
+endX:drawEnd[]; doneDay:-1; aucRef:n#0n;
+isCont:{ sessX[]<aucX0 };
+dayVol:{ x*36000*eVol 1.1 }[1];                 / about what one name trades in a day
 
 / ── market data ─────────────────────────────────────────────────────────
 / Each fill adds its venue's toxicity (bps) to the two drift pools. Those pools
@@ -75,7 +94,8 @@ pushQuotes:{ nv:count lit; r:n*nv;
   hs:0.01*1+r?3; vj:0.005*rnd r;              / 1–3c half-spread, small per-venue offset
   pub[`quote;(sy; vv; m-hs+vj; m+hs+vj; lot*1+r?15; lot*1+r?15)]; };
 
-pushTape:{ k:1|floor (10+rand 20)*uShape sessX[]; ix:k?n;   / 10–29 prints a tick, shaped by the day
+pushTape:{ if[not isCont[]; tapeVol::n#0f; :()];   / no continuous prints in the auction
+  k:1|floor (10+rand 20)*uShape sessX[]; ix:k?n;   / 10–29 prints a tick, shaped by the day
   sz:lot*1+k?10; tapeVol::@[n#0f; ix; +; `float$sz];          / the VWAP clock reads this
   pub[`trade;(uni ix; pool k?count pool; (mid ix)+0.005*rnd k; sz)]; };
 
@@ -87,7 +107,11 @@ active:([algoOrderID:`symbol$()] parentOrderID:`symbol$(); sym:`symbol$(); side:
   algo:`symbol$(); qty:`long$(); filledQty:`long$(); limitPx:`float$(); born:`long$();
   wTot:`float$(); wCum:`float$());              / VWAP schedule: volume expected / volume seen so far
 
-spawnParent:{ u:uShape sessX[];
+spawnParent:{ u:uShape sessX[]; x:sessX[];
+  / Target Close: from the last 10% of the continuous day until market-on-close
+  / entry ends, some parents go straight into the auction as market-on-close.
+  if[(x>=0.9*aucX0) & x<aucX0+0.6*aucW; if[0.02>first 1?1f; spawnClose[]]];
+  if[not isCont[]; :()];
   if[(0.08*u)<first 1?1f; :()];               / ~9% of ticks start a parent: more at the open and close
   s:first 1?n; sd:$[0.5>first 1?1f;"B";"S"]; sg:$[sd="B";1f;-1f];
   q:lot*10*1+first 1?40; p:nid"P";
@@ -107,35 +131,42 @@ spawnParent:{ u:uShape sessX[];
   qs:$[0.6>first 1?1f; enlist q; (q1; q-q1)];
   k:count qs; ids:nid'[k#"A"]; al:algoNames neg[k]?count algoNames;   / neg: deal, no repeats
   `active upsert ([] algoOrderID:ids; parentOrderID:k#p; sym:k#uni s; side:k#sd; algo:al;
-    qty:qs; filledQty:k#0; limitPx:k#lim; born:k#nTick; wTot:k#H*eVol u; wCum:k#0f);
+    qty:qs; filledQty:k#0; limitPx:k#lim; born:k#nTick; wTot:?[al=`TWAP; k#`float$H; k#H*eVol u]; wCum:k#0f);
   pub[`ord;(k#uni s; k#p; ids; al; k#`; k#sd; k#ot; qs; k#lim; k#"0"; k#`SOR; k#`NEW)]; };
 
-workOrders:{ if[0=count active; :()];
-  / the VWAP clock: each VWAP order counts the street's volume in its name as it prints
-  update wCum:wCum+tapeVol uni?sym from `active where algo=`VWAP;
-  a:0!active;
+workOrders:{ if[(0=count active) | not isCont[]; :()];
+  / the schedule clocks: VWAP counts the street's volume in its name as it prints,
+  / TWAP counts ticks. Same schedule, different clock.
+  update wCum:wCum+?[algo=`VWAP; tapeVol uni?sym; 1f] from `active where algo in `VWAP`TWAP;
+  a:select from (0!active) where algo<>`CLOSE;    / Target Close waits for the auction
   / a limited order only trades while the touch is inside its limit
   m0:mid uni?a`sym; isBuy:(a`side)="B";
   a:a where (null a`limitPx) | ?[isBuy; (m0+0.01)<=a`limitPx; (m0-0.01)>=a`limitPx];
   a:a lj algoParams;                            / each algo order picks up its algo's behaviour
   / VWAP trades to a schedule. By now it should have done qty x (volume seen so far
   / / volume expected over its horizon); it trades only when it is behind that line.
-  / The schedule follows the volume that actually prints, so it speeds up when the
-  / street does. POV trades more often when the market is busy; the others ignore the day.
-  isV:a[`algo]=`VWAP;
+  / This is an ADAPTIVE VWAP: the schedule follows the volume that actually prints,
+  / so it speeds up when the street does. A classic VWAP fixes its slices in advance
+  / from a historical volume curve. TWAP is the same machine on a clock: qty x
+  / (ticks so far / H), blind to volume. POV has no schedule at all: every tick it
+  / takes up to povRate of what the street printed in its name, never more.
+  isV:a[`algo] in `VWAP`TWAP; isP:a[`algo]=`POV;
   behind:(`long$a[`qty]*1f&a[`wCum]%a`wTot)-a`filledQty;
-  pt:?[isV; `float$behind>=lot; a[`pTrade]*?[a[`algo]=`POV; uShape sessX[]; 1f]];
+  pv:lot*floor povRate*tapeVol[uni?a`sym]%lot;  / POV's allowance this tick, whole lots
+  pt:?[isV; `float$behind>=lot; ?[isP; `float$pv>=lot; a`pTrade]];
   w:where (count[a]?1f)<1f&pt;                  / each order trades only on its share of ticks
-  a:a w; isV:isV w; behind:behind w;
+  a:a w; isV:isV w; isP:isP w; behind:behind w; pv:pv w;
   if[0=count a; :()];
   c:count a; si:uni?a`sym; sg:?[(a`side)="B"; 1f; -1f]; r:a`route;
   vn:?[r=`lit; litPool c?count litPool; ?[r=`dark; darkPool c?count darkPool; pool c?count pool]];
-  / a VWAP order more than 10% of its size behind schedule stops resting and crosses
+  / a VWAP or TWAP order more than 10% of its size behind schedule stops resting and crosses
   late:isV & behind>0.1*a`qty;
   passive:(vn in lit) & ((c?1f)<a`pPassive) & not late;
-  / VWAP sizes its child to the gap, capped at capV of the tick's volume; the rest draw a size
-  vw:lot*floor ((`float$behind) & capV*tapeVol si)%lot;
-  slice:(a[`qty]-a`filledQty) & ?[isV; vw; lot*a[`sMin]+floor a[`sRange]*c?1f];   / capped at remaining
+  / VWAP sizes its child to the gap, capped at capV of the tick's volume; TWAP to the
+  / gap alone, so at midday it takes a bigger share of a thinner tape; POV takes its
+  / allowance; the rest draw a size
+  vw:lot*floor ((`float$behind) & ?[a[`algo]=`TWAP; 0w; capV*tapeVol si])%lot;
+  slice:(a[`qty]-a`filledQty) & ?[isV; vw; ?[isP; pv; lot*a[`sMin]+floor a[`sRange]*c?1f]];   / capped at remaining
   / A resting order fills mainly when the market comes to it: here a resting buy is
   / hit as the price falls or holds, never as it rises. That makes adverse selection
   / possible, where filling every resting order by construction would hide it; the
@@ -163,10 +194,67 @@ workOrders:{ if[0=count active; :()];
   `active upsert (cols active)#update filledQty:cum from a;   / write progress back by key
   if[count fin:a[`algoOrderID] where lv<=0; delete from `active where algoOrderID in fin]; };
 
+/ A Target Close parent: one CLOSE algo order for the whole size, sent as a
+/ market-on-close order. It does nothing until the uncross, where it fills at the
+/ closing price (or partly, if its side of the book is the heavy one).
+spawnClose:{ s:first 1?n; sd:$[0.5>first 1?1f;"B";"S"];
+  q:lot*10*1+first 1?40; p:nid"P"; id:nid"A";
+  pub[`ord;(enlist uni s; enlist p; enlist `; enlist `; enlist `; enlist sd; enlist "M";
+            enlist q; enlist 0n; enlist "0"; enlist `; enlist `NEW)];
+  `active upsert ([] algoOrderID:enlist id; parentOrderID:enlist p; sym:enlist uni s; side:enlist sd;
+    algo:enlist `CLOSE; qty:enlist q; filledQty:enlist 0; limitPx:enlist 0n; born:enlist nTick;
+    wTot:enlist 0f; wCum:enlist 0f);
+  pub[`ord;(enlist uni s; enlist p; enlist id; enlist `CLOSE; enlist `; enlist sd; enlist "M";
+            enlist q; enlist 0n; enlist "7"; enlist `AUCT; enlist `NEW)];   / tif 7 = at the close (FIX) };
+
+/ Strike one price for one name. The street's book is drawn here, at the uncross:
+/ market-on-close buys mb and sells ms, and limit-on-close orders a few bps either
+/ side of the reference price. At each candidate price p, demand is every buy that
+/ would pay p or more, supply every sell that would take p or less; the close is
+/ the p where the matched volume (the smaller of the two) is largest, then where
+/ the leftover imbalance is smallest, then the one nearest the reference.
+strike:{[mb;ms;bp;bq;sp;sq;ref]
+  P:asc distinct bp,sp;
+  D:mb+{sum y where x>=z}[bp;bq] each P;
+  S:ms+{sum y where x<=z}[sp;sq] each P;
+  v:D&S; im:abs D-S;
+  c:where v=max v; c:c where im[c]=min im c; c:c where (abs P[c]-ref)=min abs P[c]-ref;
+  i:first c; (P i; v i; (D i)-S i) };
+
+uncross:{ c:select from active where algo=`CLOSE;
+  m:40; B:0.08*dayVol;                            / the auction is about 8% of the day
+  i:0; while[i<n;
+    s:uni i; ref:$[null aucRef i; mid i; aucRef i];
+    o:0!select from c where sym=s;
+    ob:sum o[`qty] where o[`side]="B"; os:sum o[`qty] where o[`side]="S";
+    mb:ob+lot*floor (B*0.2+0.25*first 1?1f)%lot;  ms:os+lot*floor (B*0.2+0.25*first 1?1f)%lot;
+    bp:ref*1+1e-4*-25+30*m?1f; sp:ref*1+1e-4*-5+30*m?1f;     / limits: buys mostly below, sells above
+    bq:lot*floor (B*0.6%m)*(0.5+m?1f)%lot; sq:lot*floor (B*0.6%m)*(0.5+m?1f)%lot;
+    r:strike[mb;ms;bp;bq;sp;sq;ref]; cp:0.0001*floor 0.5+1e4*r 0; vol:r 1;
+    if[vol>0; pub[`trade;(enlist s; enlist `AUCT; enlist cp; enlist vol)]];
+    / market-on-close goes first; if one side's MOC alone exceeds what matched, it is pro-rated
+    if[count o;
+      fb:1f&vol%mb; fs:1f&vol%ms;
+      fq:lot*floor (o`qty)*?[o[`side]="B"; fb; fs]%lot;
+      k:where fq>0;
+      if[count k; o:o k; fq:fq k; ck:count k;
+        pub[`execs;(o`sym; o`parentOrderID; o`algoOrderID; o`algo; nid'[ck#"C"]; o`side; ck#"F";
+                   ck#cp; fq; (o`qty)-fq; fq; ck#`AUCT; ck#"C")]]];   / already inside the one auction print
+    mid[i]:cp; i+:1];
+  prevMid::mid; impD::n#0f;
+  delete from `active where algo=`CLOSE; };      / what did not fill is cancelled at the close
+
+/ Run each tick: note the reference price when the auction opens, uncross at the
+/ random end, and draw tomorrow's random end.
+closeStep:{ d:dayNo[]; x:sessX[];
+  if[d<=doneDay; :()];
+  if[(x>=aucX0) & null first aucRef; aucRef::mid];
+  if[x>=endX; uncross[]; doneDay::d; aucRef::n#0n; endX::drawEnd[]] };
+
 / an algo order that has not finished within 60s is abandoned: its unfilled
 / remainder is what the opportunity-cost benchmark measures.
-expire:{ delete from `active where born<nTick-600; };
+expire:{ delete from `active where born<nTick-600, algo<>`CLOSE; };
 
-.z.ts:{ nTick+:1; mdStep[]; pushQuotes[]; pushTape[]; spawnParent[]; workOrders[]; expire[] };
+.z.ts:{ nTick+:1; mdStep[]; pushQuotes[]; pushTape[]; spawnParent[]; workOrders[]; closeStep[]; expire[] };
 system"t 100";                                 / drive the feed every 100ms
 -1"feed → ",string[TP]," : ",string[n]," names, t=100ms. \\t 0 to pause.";

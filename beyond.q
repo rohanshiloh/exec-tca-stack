@@ -121,13 +121,15 @@
   (b; sqrt (G%G-1)*(xi mmu m mmu xi)@'til count b) };
 
 / one row per algo order: its slippage, which algo it went to, and two controls.
-/ VWAP is the base, so each flag reads "bps relative to VWAP".
+/ VWAP is the base, so each flag reads "bps relative to VWAP". Target Close orders
+/ are left out: they are not on the wheel, and their price is struck in the auction.
+.b.wheelAlgos:`VWAP`TWAP`POV`ARRIVAL`DARK;
 .b.wheelData:{[algoOrd;execs;ord]
   a:.b.algoArrival[algoOrd;execs] lj .b.cohort ord;
   select algoOrderID, parentOrderID, algo, slipBps,
-         isPOV:`float$algo=`POV, isARRIVAL:`float$algo=`ARRIVAL, isDARK:`float$algo=`DARK,
-         limited:`float$cohort=`limited, sizeK:qty%10000
-    from a where not null slipBps };
+         isTWAP:`float$algo=`TWAP, isPOV:`float$algo=`POV, isARRIVAL:`float$algo=`ARRIVAL,
+         isDARK:`float$algo=`DARK, limited:`float$cohort=`limited, sizeK:qty%10000
+    from a where not null slipBps, algo in .b.wheelAlgos };
 
 / one row per parent: the slippage it earned and the conditions it faced
 .b.wheelFeatures:{[parent;trade;execs;ord]
@@ -146,7 +148,7 @@
 / out. One row per split parent: which two algos, and the differences.
 .b.wheelPairs:{[algoOrd;execs]
   a:select parentOrderID, algo, slipBps, fillRate, sizeK:qty%10000
-      from .b.algoArrival[algoOrd;execs] where not null slipBps;
+      from .b.algoArrival[algoOrd;execs] where not null slipBps, algo in .b.wheelAlgos;
   a:select from a where 2=(count;i) fby parentOrderID;    / both halves traded
   0!select algo1:first algo, algo2:last algo,
       dSlip:(first slipBps)-last slipBps, dFill:(first fillRate)-last fillRate,

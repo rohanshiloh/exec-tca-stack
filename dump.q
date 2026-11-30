@@ -74,6 +74,12 @@ tcaQueries:(
   "vb:select mkt:sum size by sec:0D00:00:01 xbar time from trade where sym=vq`sym, time within vq[`arrivalTime]+0D00:00:00 0D00:00:45";
   "vb:0!update cumMkt:sums mkt, filled:0^fills filled from vb lj select filled:last cumQty by sec:0D00:00:01 xbar time from execs where algoOrderID=vo";
   "vb";
+  "solo:select parentOrderID, algo from (0!algoOrd) where 1=(count;i) fby parentOrderID";
+  "select n:count i, avgPov:avg pov, medPov:med pov, maxPov:max pov by algo from (pov[] lj `parentOrderID xkey solo) where not null algo";
+  "auctions[]";
+  "select days:count i, avgVol:avg auctionVol, avgJump:avg jumpBps, sdJump:dev jumpBps by sym from auctions[]";
+  "select aucShare:(sum size where venue=`AUCT)%sum size by sym from trade";
+  "select n:count i, filledPct:avg fillRate, vsArrival:avg slipBps, sdArrival:dev slipBps, vsClose:avg vsCloseBps from closeOrders[] where filled>0";
   "select n:count i, lifeSec:avg lifeSec, medLife:med lifeSec by algo from select algo:first algo, lifeSec:1e-9*`long$(last time)-first time by algoOrderID from execs";
   "5#bars[]";
   "daySummary[]";

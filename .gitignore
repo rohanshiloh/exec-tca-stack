@@ -226,3 +226,7 @@ log/
 tcaData.txt
 tcaEod.txt
 *.bak*
+
+# papers, articles and screenshots kept for reference (not ours to publish)
+reference_documents/
+.DS_Store

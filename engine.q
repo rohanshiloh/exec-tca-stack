@@ -71,7 +71,7 @@ pwp:{ .b.pwpTable[parent;trade;execs;0.2] };
 bands:{ .b.pitBands[execs;quote] };
 context:{ .b.contextNorm[parent;execs;quote] };
 peers:{ .b.pctScore[parent;execs] };
-exceptions:{ .b.exceptions[algoArrival[]; max execs`time; 0D00:02; 0D00:01; 10; 3f] };   / 2-min windows, done orders, 10+ past windows
+exceptions:{ .b.exceptions[select from algoArrival[] where algo in .b.wheelAlgos; max execs`time; 0D00:02; 0D00:01; 10; 3f] };   / 2-min windows, done orders, 10+ past windows
 venueMix:{ .b.venueMix execs };
 top5:{ .b.top5 execs };
 vsModel:{[C] .b.vsModel[algoArrival[]; trade; C; max execs`time; 0D00:05; 20; 3f] };
@@ -84,23 +84,33 @@ brokerReport:{ .b.brokerReport[parent;execs;quote;trade] };
 / four-way shortfall: decision = the mid 5s before arrival, end = the close
 shortfall4:{ .b.shortfall4[parent;algoOrd;execs;quote;0D00:00:05; exec sym!closePx from closes[]] };
 dayBench:{ .b.dayBench[parent;execs;trade;refPx] };        / refPx stands in for yesterday's close
+/ the closing auctions: one print per name per day, venue AUCT. jumpBps is how far
+/ the struck close sat from the last continuous print: the auction's own price move.
+auctions:{ a:select time, sym, closePx:px, auctionVol:size from trade where venue=`AUCT;
+  b:select time, sym, lastCont:px from trade where venue<>`AUCT;
+  update jumpBps:1e4*(closePx-lastCont)%lastCont from aj[`sym`time; a; b] };
+/ Target Close orders, scored two ways: against the close they were sent to get
+/ (zero by construction: every fill is AT the close) and against arrival.
+closeOrders:{ a:select from algoArrival[] where algo=`CLOSE;
+  c:select closePx:last lastPx by algoOrderID from execs where algo=`CLOSE, execType="F";
+  update vsCloseBps:1e4*.b.buyorsell[side]*(closePx-averageFillPrice)%closePx from a lj c };
 / the wheel: arrival slippage per algo order, fitted on which algo it went to.
 / Each coefficient is bps relative to VWAP, after allowing for limit and size.
 wheel:{ f:.b.wheelData[algoOrd;execs;ord];
-  X:flip (count[f]#1f; f`isPOV; f`isARRIVAL; f`isDARK; f`limited; f`sizeK);
+  X:flip (count[f]#1f; f`isTWAP; f`isPOV; f`isARRIVAL; f`isDARK; f`limited; f`sizeK);
   r:.b.olsCluster[X; f`slipBps; f`parentOrderID];       / errors clustered by parent
   / VWAPbase is the intercept: a market VWAP order of zero size. The algo rows are
   / DIFFERENCES from it, so ARRIVAL's total is VWAPbase + ARRIVAL.
-  ([] driver:`VWAPbase`POV`ARRIVAL`DARK`limited`sizeK; bpsPerUnit:r 0; stdErr:r 1; tStat:r[0]%r 1) };
+  ([] driver:`VWAPbase`TWAP`POV`ARRIVAL`DARK`limited`sizeK; bpsPerUnit:r 0; stdErr:r 1; tStat:r[0]%r 1) };
 / the paired wheel: the same question asked only of parents split across two
 / algos, on the differences between the halves. No intercept: the market, the
 / limit and the parent's signal are the same for both halves, so they cancel.
 / Each row is bps (or fill rate) relative to VWAP.
 wheelPaired:{ p:.b.wheelPairs[algoOrd;execs];
   d:{[p;k] (`float$p[`algo1]=k)-`float$p[`algo2]=k}[p];
-  X:flip (d`POV; d`ARRIVAL; d`DARK; p`dSize);
+  X:flip (d`TWAP; d`POV; d`ARRIVAL; d`DARK; p`dSize);
   s:.b.olsFit[X; p`dSlip]; f:.b.olsFit[X; p`dFill];
-  ([] driver:`POV`ARRIVAL`DARK`sizeK; slipBps:s 0; slipSE:s 1; slipT:s[0]%s 1;
+  ([] driver:`TWAP`POV`ARRIVAL`DARK`sizeK; slipBps:s 0; slipSE:s 1; slipT:s[0]%s 1;
       fillRate:f 0; fillSE:f 1) };
 
 / why: the same slippage per parent, fitted on how each one was traded
