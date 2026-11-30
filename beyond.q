@@ -241,7 +241,7 @@
     by sym, minute:0D00:01 xbar time from trade };
 .b.daySummary:{[trade]
   0!select firstTime:first time, lastTime:last time, open:first px, high:max px,
-      low:min px, close:last px, volume:sum size, vwap:size wavg px by sym from trade };
+      low:min px, close:last px, volume:sum size, vwap:size wavg px by sym, day from .b.days trade };
 
 / ── the cost curve ───────────────────────────────────────────────────────
 / Realised cost against order size as a share of the day's volume, in k buckets,
@@ -262,10 +262,10 @@
 / filled at once, and how long it lived.
 .b.brokerReport:{[parent;execs;quote;trade]
   p:select parentOrderID, sym, side, qty, time:arrivalTime, arrivalMid from 0!parent;
-  p:aj[`sym`time; p; select time,sym,bid,ask,bsize,asize from quote];
+  p:.b.dayOf[trade; aj[`sym`time; p; select time,sym,bid,ask,bsize,asize from quote]];
   f:select avgPx:(sum lastPx*lastQty)%sum lastQty, filled:sum lastQty,
       liveSec:1e-9*`long$(max time)-min time by parentOrderID from execs where execType="F";
-  d:select dHigh:max px, dLow:min px, dVwap:size wavg px by sym from trade;
+  d:select dHigh:max px, dLow:min px, dVwap:size wavg px by sym, day from .b.days trade;   / its own day
   t:(p lj f) lj d;
   update priceImprBps:1e4*.b.buyorsell[side]*(?[side="B"; ask; bid]-avgPx)%avgPx,
          vsDayVwapBps:1e4*.b.buyorsell[side]*(dVwap-avgPx)%dVwap,
@@ -277,15 +277,16 @@
 / Perold's shortfall split at the four moments EDHEC names: the decision (P0,
 / the mid lag before the parent arrived), the desk's release to the broker (PR,
 / the parent's arrivalMid), the broker starting work (PS, the qty-weighted
-/ arrivalMid of its algo orders) and the end (PT). + = favourable, all in bps of P0.
+/ arrivalMid of its algo orders) and the end (PT: ends gives endPx per parent,
+/ normally the close of the day it arrived in). + = favourable, all in bps of P0.
 / ops + timing are charged on every share, execution on the filled ones and
 / opportunity on the unfilled ones; the four always sum to Perold's total, isBps.
-.b.shortfall4:{[parent;algoOrd;execs;quote;lag;closes]
+.b.shortfall4:{[parent;algoOrd;execs;quote;lag;ends]
   a:.b.arrival[parent;execs];
   d:aj[`sym`time; select sym, time:arrivalTime-lag from a; select time,sym,bid,ask from quote];
   a:update decisionMid:0.5*d[`bid]+d`ask from a;
   a:a lj select startMid:qty wavg arrivalMid by parentOrderID from algoOrd;
-  a:update phi:.b.buyorsell side, endPx:closes sym from a;
+  a:update phi:.b.buyorsell side from a lj ends;
   a:update opsBps:1e4*phi*(decisionMid-arrivalMid)%decisionMid,
            timingBps:1e4*phi*(arrivalMid-startMid)%decisionMid,
            execBps:?[fillRate>0; fillRate*1e4*phi*(startMid-averageFillPrice)%decisionMid; 0f],
@@ -309,13 +310,16 @@
 / fill: yesterday's close, the open, the VWAP available at arrival (open to
 / arrival, nothing after), LHOC (mean of low, high, open, close), the high-low
 / midpoint, and the close. + = favourable. Only the first three were knowable
-/ when the order arrived; the rest carry hindsight.
+/ when the order arrived; the rest carry hindsight. "Day" is the simulated day the
+/ parent arrived in (.b.days); the close before day 0 is prevCl.
 .b.dayBench:{[parent;execs;trade;prevCl]
   a:select parentOrderID, sym, side, time:arrivalTime, averageFillPrice from .b.arrival[parent;execs] where filled>0;
-  c:update cn:sums px*size, cv:sums size by sym from select time,sym,px,size from trade;
+  a:.b.dayOf[trade;a]; t:.b.days select time,sym,px,size,cond from trade;
+  c:update cn:sums px*size, cv:sums size by sym, day from t;           / running, within each day
   a:aj[`sym`time; a; update `g#sym from select sym,time,cn,cv from c];
-  a:a lj select open:first px, high:max px, low:min px, close:last px by sym from trade;
-  a:update phi:.b.buyorsell side, prevClose:prevCl sym, availVwap:cn%cv,
+  d:`sym`day xasc 0!select open:first px, high:max px, low:min px, close:last px by sym, day from t;
+  a:a lj 2!update prevClose:prev close by sym from d;                 / the day before's close
+  a:update phi:.b.buyorsell side, prevClose:(prevCl sym)^prevClose, availVwap:cn%cv,
            lhoc:0.25*low+high+open+close, midHL:0.5*high+low from a;
   f:{[phi;b;p] 1e4*phi*(b-p)%b};
   select parentOrderID, sym, side, averageFillPrice,

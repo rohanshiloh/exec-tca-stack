@@ -124,13 +124,36 @@ ofi:{[quote;w]
 participation:{[parent;trade;execs]
   sp:0!select startTime:min time, endTime:max time, executedQty:sum lastQty by parentOrderID, sym from execs where execType="F";
   f:{[t;sy;s;e] exec sum size from t where sym=sy, time within (s;e+.b.tapeLag)}[trade];
-  update pov:executedQty%0f+f'[sp`sym;sp`startTime;sp`endTime] from sp };
+  / a Target Close fill comes inside the auction print, which the tape shows a moment
+  / before it, so its window holds no prints: no participation figure, not infinity
+  update pov:{?[y>0;x%y;0n]}[executedQty;0f+f'[sp`sym;sp`startTime;sp`endTime]] from sp };
 
 / square-root pre-trade cost estimate (bps): cost = C · sigma · sqrt(Q/ADV).
 pretrade:{[C;sigma;Q;ADV] 1e4*C*sigma*sqrt Q%0f+ADV };
 
-/ closing price per sym — the 'close' benchmark.
-closePx:{[trade] 0!select closePx:last px by sym from trade };
+/ ── simulated days ───────────────────────────────────────────────────────
+/ The feed packs a trading day into an hour, so one calendar date can hold several
+/ simulated days. Each ends in its closing auction print (sale condition 6), so
+/ number them from those: a print's day is how many closing prints in its sym came
+/ before it, which puts each closing print in the day it closes. Day 0 is the first.
+/ On a real HDB the date is the day, and none of this is needed.
+days:{[trade] update day:0^prev sums cond=`$"6" by sym from trade };
+/ the day a row of x (sym, time) falls in: the closing prints in its sym before it
+dayOf:{[trade;x]
+  c:update day:1+til count i by sym from select sym, time from trade where cond=`$"6";
+  update 0^day from aj[`sym`time; x; c] };
+
+/ closing price per sym and day — the 'close' benchmark: the day's closing auction
+/ print, or, for a day still trading, its last print so far.
+closePx:{[trade] 0!select closePx:last px by sym, day from .b.days trade };
+/ each parent's own close: the first closing print in its sym at or after it arrived,
+/ which ends the day it arrived in. Still trading: the last print so far. (aj finds
+/ the last row at or before; on negated times that is the first at or after.)
+parentClose:{[parent;trade]
+  c:`sym`t xasc select sym, t:neg time, endPx:px from trade where cond=`$"6";
+  p:aj[`sym`t; select parentOrderID, sym, t:neg arrivalTime from 0!parent; c];
+  p:p lj select lastPx:last px by sym from trade;
+  1!select parentOrderID, endPx:lastPx^endPx from p };
 
 / intraday volume curve (U-shape) in 5-minute buckets.
 volcurve:{[trade] 0!select vol:sum size by bar:0D00:05:00 xbar time from trade };

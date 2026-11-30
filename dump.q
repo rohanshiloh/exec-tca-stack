@@ -106,7 +106,7 @@ tcaQueries:(
   "1#select time, px, size from trade where sym=first frp`sym, cond=`$\"6\", time>first frp`arrivalTime";
   "5#bars[]";
   "daySummary[]";
-  "select sym, maxDiff:abs vwap-bv from daySummary[] lj select bv:(sum notional)%sum volume by sym from bars[]";
+  "select sym, maxDiff:abs dv-bv from (select dv:volume wavg vwap by sym from daySummary[]) lj select bv:(sum notional)%sum volume by sym from bars[]";
   "drivers[]";
   "select n:count i, avgPassive:avg liq=\"A\", avgDark:avg liq in \"MI\" by algo from execs";
   "5#select tot:distinct cumQty+leaves by algoOrderID from execs";
@@ -114,7 +114,7 @@ tcaQueries:(
   "5#(select aq:first qty by algoOrderID from algoOrd) lj select cum:last cumQty by algoOrderID from execs where execType=\"F\"";
   "(count execs; count select from execs where i=(first;i) fby childOrderID)";
   "select parentOrderID,sym,side,fillRate,slipBps from 5#arrival[]";
-  "5#.b.shortfall[parent;execs; exec arrivalMid from 0!parent; (exec sym!closePx from closes[]) exec sym from 0!parent]";
+  "5#.b.shortfall[parent;execs; exec arrivalMid from 0!parent; exec endPx from .b.parentClose[parent;trade]]";
   ".b.twap[quote;`NVDA; min quote`time; max quote`time]";
   ".b.closePx[trade]";
   ".b.pretrade[0.5; 0.018; 200000; 4000000]";

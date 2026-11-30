@@ -56,7 +56,7 @@ spreads:{ .b.spreads[execs;quote;0D00:00:10] };
 ofi:{ .b.ofi[quote;0D00:00:05] };
 pov:{ .b.participation[parent;trade;execs] };
 vcurve:{ .b.volcurve trade };
-closes:{ .b.closePx trade };
+closes:{ .b.closePx trade };                          / one row per sym and simulated day
 algoArrival:{ .b.algoArrival[algoOrd;execs] };         / slippage per algo order
 algoScorecard:{ .b.algoScorecard algoArrival[] };       / and per algo: what the wheel reads
 
@@ -81,9 +81,10 @@ bars:{ .b.bars trade };
 daySummary:{ .b.daySummary trade };
 costCurve:{[C] .b.costCurve[arrival[]; trade; C; 10] };      / C: fitC from §Market Impact
 brokerReport:{ .b.brokerReport[parent;execs;quote;trade] };
-/ four-way shortfall: decision = the mid 5s before arrival, end = the close
-shortfall4:{ .b.shortfall4[parent;algoOrd;execs;quote;0D00:00:05; exec sym!closePx from closes[]] };
-dayBench:{ .b.dayBench[parent;execs;trade;refPx] };        / refPx stands in for yesterday's close
+/ four-way shortfall: decision = the mid 5s before arrival, end = the close of the
+/ simulated day the parent arrived in
+shortfall4:{ .b.shortfall4[parent;algoOrd;execs;quote;0D00:00:05; .b.parentClose[parent;trade]] };
+dayBench:{ .b.dayBench[parent;execs;trade;refPx] };        / refPx: the close before day 0
 / the closing auctions: one print per name per day, found as in TAQ by its sale
 / condition (6 = closing print). jumpBps is how far the struck close sat from the
 / last continuous print: the auction's own price move.
