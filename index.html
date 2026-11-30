@@ -258,7 +258,7 @@ mjx-container svg{max-width:100%}
   <div><h4><a href="#glossary">The Vocabulary</a></h4><ol><li><a href="#glossary"><span class="tn">·</span>45 terms, one page</a></li><li><a href="#glossary"><span class="tn">·</span>Common mistakes per term</a></li></ol></div>
   <div><h4><a href="#overview">How It Fits Together</a></h4><ol><li><a href="#arch">The Stack</a></li><li><a href="#chained-note">Why a Chained TP</a></li><li><a href="#tables">Four Event Tables</a></li><li><a href="#timeline">One Parent, Every Benchmark</a></li><li><a href="#nbbo">One Quote Is Not the NBBO</a></li><li><a href="#internalise">Internalisation</a></li></ol></div>
   <div><h4><a href="#source">The Source</a></h4><ol><li><a href="#source">How It Connects</a></li><li><a href="#src-warp">warp.yaml</a></li><li><a href="#src-sym">sym.q</a></li><li><a href="#src-feed">feed.q</a></li><li><a href="#src-engine">engine.q</a></li><li><a href="#src-bench">bench.q</a></li><li><a href="#src-tca">tca.q</a></li><li><a href="#src-replay">replay.q</a></li><li><a href="#src-rescue">rescue.q</a></li><li><a href="#src-lab">lab.q</a></li><li><a href="#src-beyond">beyond.q</a></li><li><a href="#src-dump">dump.q</a></li></ol></div>
-  <div><h4><a href="#run">Run It</a></h4><ol><li><a href="#step-01"><span class="tn">01</span>Check q</a></li><li><a href="#step-02"><span class="tn">02</span>The Files</a></li><li><a href="#step-03"><span class="tn">03</span>Clean Up</a></li><li><a href="#step-04"><span class="tn">04</span>Start, One Process per Tab</a></li><li><a href="#step-05"><span class="tn">05</span>Check It's Up</a></li><li><a href="#step-06"><span class="tn">06</span>Ask the CEP</a></li><li><a href="#step-07"><span class="tn">07</span>Stop</a></li></ol></div>
+  <div><h4><a href="#run">Run It</a></h4><ol><li><a href="#step-01"><span class="tn">01</span>Check q</a></li><li><a href="#step-02"><span class="tn">02</span>The Files</a></li><li><a href="#step-03"><span class="tn">03</span>Clean Up</a></li><li><a href="#step-04"><span class="tn">04</span>Start, One Process per Tab</a></li><li><a href="#step-05"><span class="tn">05</span>Or Start Without Warp</a></li><li><a href="#step-06"><span class="tn">06</span>Check It's Up</a></li><li><a href="#step-07"><span class="tn">07</span>Ask the CEP</a></li><li><a href="#step-08"><span class="tn">08</span>Stop</a></li></ol></div>
   <div><h4><a href="#benchmarks">The Benchmarks</a></h4><ol><li><a href="#bm-arrival"><span class="tn">·</span>Arrival / IS</a></li><li><a href="#bm-vwap"><span class="tn">·</span>VWAP · TWAP · PWP · Close</a></li><li><a href="#bm-markout"><span class="tn">·</span>Markouts &amp; Spread</a></li><li><a href="#bm-pwp"><span class="tn">·</span>PWP &amp; the Range</a></li><li><a href="#bm-opp"><span class="tn">·</span>Opportunity Cost</a></li><li><a href="#bm-blind"><span class="tn">·</span>What Each One Is Blind To</a></li><li><a href="#bm-close"><span class="tn">C</span>The Close &amp; the Auction</a></li><li><a href="#bm-cheat"><span class="tn">★</span>The Cheat Sheet</a></li><li><a href="#bm-which"><span class="tn">?</span>Which One Should I Use?</a></li><li><a href="#bm-notation"><span class="tn">≡</span>Notation</a></li></ol></div>
   <div><h4><a href="#algo-wheel">The Algo Wheel</a></h4><ol><li><a href="#aw-algo">What an Algo Is</a></li><li><a href="#aw-problem">Which One, When?</a></li><li><a href="#aw-wheel">What the Wheel Does</a></li><li><a href="#aw-controller">From Scorecard to Controller</a></li></ol></div>
   <div><h4><a href="#schedule">Fast or Slow</a></h4><ol><li><a href="#ac-objective">The Objective</a></li><li><a href="#ac-frontier">The Efficient Frontier</a></li><li><a href="#ac-vwap-twap">VWAP Against TWAP</a></li></ol></div>
@@ -2110,7 +2110,75 @@ $ rm -f log/sym20* *_clean</pre></div>
     </div>
     <div class="step" id="step-04">
       <h3><span class="n">04</span>Start, One Process per Tab</h3>
-      <p>Order matters: plant first, then subscribers, then the chained TP and the CEP behind it, then the feed last so nothing misses the open.</p>
+      <p>Install the launch configuration once, then open <i>Launch Configuration → exec-tca-stack</i> from Warp's Command Palette. You get seven colour-coded tabs, started in dependency order and named for their ports: <code>TP 5010</code>, <code>RDB 5011</code>, <code>HDB 5012</code>, <code>CHAIN 5013</code>, <code>TCA 5014</code>, <code>FEED</code> and <code>CTRL</code>. Warp opens on <code>CTRL</code>, the tab you type in.</p>
+      <div class="code"><pre>$ mkdir -p ~/.warp/launch_configurations
+$ cp ~/Code/exec-tca-stack/warp.yaml ~/.warp/launch_configurations/exec-tca-stack.yaml</pre></div>
+      <p>Every tab opens in <code>~/Code/exec-tca-stack</code>. Cloned somewhere else? Run this from your clone to point every tab at it:</p>
+      <div class="code"><pre>$ sed -i '' "s#~/Code/exec-tca-stack#$PWD#" ~/.warp/launch_configurations/exec-tca-stack.yaml   <span class="c"># macOS sed; on Linux drop the ''</span></pre></div>
+      <details class="srcfile" id="run-warp">
+        <summary><span class="fn">Show warp.yaml</span><span class="role">the seven tabs, their colours and start order</span><span class="lc">55 lines</span></summary>
+        <div class="body">
+          <div class="code"><pre>---
+# Warp launch configuration: exec-tca-stack, one process per tab.
+# Install: cp warp.yaml ~/.warp/launch_configurations/exec-tca-stack.yaml
+# Run:     Command Palette → "Launch Configuration" → exec-tca-stack
+# The printf sets the terminal title, so each pane keeps its name instead of
+# showing the running command. The sleeps let each subscriber start after the
+# process it connects to is listening.
+#   blue = feed → tickerplant   green = stores   magenta = TCA subtree   yellow = you
+name: exec-tca-stack
+windows:
+  - tabs:
+      - title: TP 5010
+        color: blue
+        layout:
+          cwd: ~/Code/exec-tca-stack
+          commands:
+            - exec: printf "\033]0;TP 5010\007"; q tick.q sym ./log -p 5010
+      - title: RDB 5011
+        color: green
+        layout:
+          cwd: ~/Code/exec-tca-stack
+          commands:
+            - exec: printf "\033]0;RDB 5011\007"; sleep 1 &amp;&amp; q tick/r.q :5010 -p 5011
+      - title: HDB 5012
+        color: green
+        layout:
+          cwd: ~/Code/exec-tca-stack
+          commands:
+            - exec: printf "\033]0;HDB 5012\007"; q log/sym -p 5012
+      - title: CHAIN 5013
+        color: magenta
+        layout:
+          cwd: ~/Code/exec-tca-stack
+          commands:
+            - exec: printf "\033]0;CHAIN 5013\007"; sleep 1 &amp;&amp; q tick/chainedtick.q :5010 -p 5013
+      - title: TCA 5014
+        color: magenta
+        layout:
+          cwd: ~/Code/exec-tca-stack
+          commands:
+            - exec: printf "\033]0;TCA 5014\007"; sleep 2 &amp;&amp; q tca.q :5013 -p 5014
+      - title: FEED
+        color: blue
+        layout:
+          cwd: ~/Code/exec-tca-stack
+          commands:
+            - exec: printf "\033]0;FEED\007"; sleep 3 &amp;&amp; q feed.q :5010
+      - title: CTRL
+        color: yellow
+        layout:
+          cwd: ~/Code/exec-tca-stack
+          commands:
+            - exec: printf "\033]0;CTRL\007"; q lab.q
+    active_tab_index: 6
+active_window_index: 0</pre></div>
+        </div>
+      </details>
+    </div>
+    <div class="step" id="step-05">
+      <h3><span class="n">05</span>Or Start Without Warp</h3>
+      <p>Open seven terminals in <code>exec-tca-stack/</code> and start them in this order: the plant first, then its subscribers, then the chained TP and the CEP behind it, then the feed last so nothing misses the open. <code>CTRL</code> can start any time.</p>
       <div class="code"><pre><span class="c">/ 1 tickerplant  — logs to ./log</span>
 q tick.q sym ./log -p 5010
 <span class="c">/ 2 rdb</span>
@@ -2122,11 +2190,12 @@ q tick/chainedtick.q :5010 -p 5013
 <span class="c">/ 5 tca cep — subscribes to the CHAIN</span>
 q tca.q :5013 -p 5014
 <span class="c">/ 6 feed — publishes to the plant</span>
-q feed.q :5010</pre></div>
-      <p class="notice">Or start all seven tabs in one go with the Warp launch config — see <a href="#src-warp">§The Source → warp.yaml</a>.</p>
+q feed.q :5010
+<span class="c">/ 7 ctrl — where you type</span>
+q lab.q</pre></div>
     </div>
-    <div class="step" id="step-05">
-      <h3><span class="n">05</span>Check It's Up</h3>
+    <div class="step" id="step-06">
+      <h3><span class="n">06</span>Check It's Up</h3>
       <p>From a scratch q session (<code>q lab.q</code>), ping all five and watch rows accumulate in the RDB.</p>
       <div class="code"><pre>q)status[]
 proc port state
@@ -2139,8 +2208,8 @@ TCA  5014 up
 q)(hopen 5011)"count execs"   <span class="c">/ fills so far</span>
 418</pre></div>
     </div>
-    <div class="step" id="step-06">
-      <h3><span class="n">06</span>Ask the CEP</h3>
+    <div class="step" id="step-07">
+      <h3><span class="n">07</span>Ask the CEP</h3>
       <p>The benchmark wrappers take no arguments — they read the live tables. The labs take each one apart.</p>
       <div class="code"><pre>q)h:hopen 5014
 q)h"5#0!scorecard[]"
@@ -2152,8 +2221,8 @@ ARCA  0D00:01:00 6560          1958700 0.2151211
 BATS  0D00:00:01 13152         3954800 -0.01313969
 BATS  0D00:00:10 13152         3954800 -0.1966978</pre></div>
     </div>
-    <div class="step" id="step-07">
-      <h3><span class="n">07</span>Stop</h3>
+    <div class="step" id="step-08">
+      <h3><span class="n">08</span>Stop</h3>
       <p>Kill the feed first so the plant stops taking data, then the rest in any order. Logs stay on disk for replay and recovery labs.</p>
       <div class="code"><pre><span class="c">/ in the feed tab</span>
 q)\t 0        <span class="c">/ pause the timer</span>
