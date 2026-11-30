@@ -63,8 +63,9 @@
       from .b.arrival[parent;execs] where filled>0;
   r:.b.pwpRange[trade;tenor]'[a`sym;a`arrivalTime;a`filled];
   t:a,'r;
-  update landed:?[side="B"; (averageFillPrice-cheapest)%dearest-cheapest;
-                            (dearest-averageFillPrice)%dearest-cheapest] from t };
+  / a zero range (one price covered the whole order) has no landing point: null, not infinity
+  update landed:?[dearest>cheapest; ?[side="B"; (averageFillPrice-cheapest)%dearest-cheapest;
+                            (dearest-averageFillPrice)%dearest-cheapest]; 0n] from t };
 
 / ── F5 point-in-time bands ───────────────────────────────────────────────
 / the same fills marked against the quote 5s early, 1s early, on time, 1s and 5s late

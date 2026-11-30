@@ -132,6 +132,9 @@ tcaQueries:(
   "pc:1!select parentOrderID, dayClose:{[s;t] first exec px from ac where sym=s, time>t}'[sym;arrivalTime] from 0!parent";
   "s4:shortfall4[] lj pc";
   "select n:count i, withDayClose:sum not null dayClose, avgEndGapBps:avg abs 1e4*(endPx-dayClose)%dayClose, oppNow:avg oppBps, oppAtDayClose:avg (1-fillRate)*1e4*(.b.buyorsell side)*(startMid-dayClose)%decisionMid from s4 where not null dayClose";
+  "s4d:update oppBps:(1-fillRate)*1e4*(.b.buyorsell side)*(startMid-dayClose)%decisionMid from s4 where not null dayClose";
+  "s4d:update isBps:opsBps+timingBps+execBps+oppBps from s4d where not null dayClose";
+  "select n:count i, ops:avg opsBps, timing:avg timingBps, execution:avg execBps, opp:avg oppBps, total:avg isBps from s4d where not null dayClose, not null decisionMid";
   ".b.istar[10f;200f;100000%950000]";
   "5#dayBench[]";
   "select n:count i, prevClose:avg vsPrevClose, open:avg vsOpen, availVwap:avg vsAvailVwap, lhoc:avg vsLHOC, midHL:avg vsMidHL, close:avg vsClose by side from dayBench[]";
