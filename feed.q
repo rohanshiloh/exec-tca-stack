@@ -72,11 +72,18 @@ dayNo:{ (`long$.z.p-t0) div `long$dayLen };
 drawEnd:{ aucX0+aucW*0.8+0.2*first 1?1f };     / where today's random close falls
 endX:drawEnd[]; doneDay:-1; lastDay:0; aucRef:n#0n;
 / NSE's reference price is the VWAP of the last 15 minutes of continuous trading
-/ (15:15-15:30), falling back to the last trade. Every print in that window, ours
-/ included, is added up per name; with no print, the mid stands in for the last trade.
+/ (15:15-15:30); with no trade in that window, the day's last trade; with no trade
+/ all day, the previous close. Every print, ours included, updates the last trade;
+/ those in the window are also added up per name for the VWAP.
 refX0:aucX0-15%385;
-refN:n#0f; refV:n#0f;
-refAdd:{[ix;px;sz] if[sessX[]>=refX0; @[`refN;ix;+;px*sz]; @[`refV;ix;+;`float$sz]]};
+refN:n#0f; refV:n#0f; ltp:n#0n; prevCl:mid;
+refAdd:{[ix;px;sz] @[`ltp;ix;:;px];
+  if[sessX[]>=refX0; @[`refN;ix;+;px*sz]; @[`refV;ix;+;`float$sz]]};
+/ an algo order taken off the book is reported as a CANCEL on ord for what is left,
+/ so ord records each order's whole life (the CEP's onOrd reads only NEWs)
+cxl:{[o] if[count o; k:count o;
+  pub[`ord;(o`sym; o`parentOrderID; o`algoOrderID; o`algo; k#`; o`side; ?[null o`limitPx;"M";"L"];
+            (o`qty)-o`filledQty; o`limitPx; ?[o[`algo]=`CLOSE;"7";"0"]; k#`; k#`CANCEL)]]};
 isCont:{ sessX[]<aucX0 };
 dayVol:{ x*36000*eVol 1.1 }[1];                 / about what one name trades in a day
 
@@ -248,25 +255,29 @@ uncross:{ c:select from active where algo=`CLOSE;
       k:where fq>0;
       if[count k; o:o k; fq:fq k; ck:count k;
         pub[`execs;(o`sym; o`parentOrderID; o`algoOrderID; o`algo; nid'[ck#"C"]; o`side; ck#"F";
-                   ck#cp; fq; (o`qty)-fq; fq; ck#`AUCT; ck#"C")]]];   / already inside the one auction print
+                   ck#cp; fq; (o`qty)-fq; fq; ck#`AUCT; ck#"C")];   / already inside the one auction print
+        `active upsert (cols active)#update filledQty:fq from o]];
     mid[i]:cp; i+:1];
-  prevMid::mid; impD::n#0f; refN::n#0f; refV::n#0f;
-  delete from `active where algo=`CLOSE; };      / what did not fill is cancelled at the close
+  prevMid::mid; impD::n#0f; refN::n#0f; refV::n#0f; ltp::n#0n; prevCl::mid;
+  cxl 0!select from active where algo=`CLOSE, filledQty<qty;   / what did not fill is cancelled at the close
+  delete from `active where algo=`CLOSE; };
 
 / Run each tick: note the reference price when the auction opens, uncross at the
 / random end, and draw tomorrow's random end.
 closeStep:{ d:dayNo[]; x:sessX[];
   / a new day whose predecessor never uncrossed (the machine slept through it):
   / cancel the stranded market-on-close orders and forget that day's reference
-  if[d>lastDay; if[doneDay<lastDay; delete from `active where algo=`CLOSE;
-      aucRef::n#0n; refN::n#0f; refV::n#0f]; lastDay::d];
+  if[d>lastDay; if[doneDay<lastDay; cxl 0!select from active where algo=`CLOSE;
+      delete from `active where algo=`CLOSE;
+      aucRef::n#0n; refN::n#0f; refV::n#0f; ltp::n#0n; endX::drawEnd[]]; lastDay::d];
   if[d<=doneDay; :()];
-  if[(x>=aucX0) & null first aucRef; aucRef::?[refV>0; refN%refV; mid]];
+  if[(x>=aucX0) & null first aucRef; aucRef::?[refV>0; refN%refV; ?[null ltp; prevCl; ltp]]];
   if[x>=endX; uncross[]; doneDay::d; aucRef::n#0n; endX::drawEnd[]] };
 
 / an algo order that has not finished within 60s is abandoned: its unfilled
 / remainder is what the opportunity-cost benchmark measures.
-expire:{ delete from `active where born<nTick-600, algo<>`CLOSE; };
+expire:{ o:0!select from active where born<nTick-600, algo<>`CLOSE;
+  cxl o; delete from `active where algoOrderID in o`algoOrderID; };
 
 .z.ts:{ nTick+:1; mdStep[]; pushQuotes[]; pushTape[]; spawnParent[]; workOrders[]; closeStep[]; expire[] };
 system"t 100";                                 / drive the feed every 100ms
