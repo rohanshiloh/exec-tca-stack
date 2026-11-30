@@ -217,7 +217,7 @@
   t:update z:(rel-mRel)%mad from (select from b where wb=cw) lj s;
   select venue, n, recentBps:m, baseBps, z from t where nW>=minW, mad>0, zMax<abs z };
 
-/ ── F11 the audit trail ──────────────────────────────────────────────────
+/ ── F11 the event trail ──────────────────────────────────────────────────
 / one parent, event by event: its NEW, each algo order's NEW, every fill, each with
 / the quote that prevailed at that instant, the running fill and the slippage so far
 .b.audit:{[parent;ord;execs;quote;pid]

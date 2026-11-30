@@ -54,6 +54,11 @@ tcaQueries:(
   "wheelPaired[]";
   ".b.exceptions[algoArrival[]; max execs`time; 0D00:02; 0D00:01; 5; 0f]";
   "exceptions[]";
+  "hb:0!select n:count i, m:avg slipBps by algo, wb:0D00:02 xbar arrivalTime from algoArrival[] where filled>0, algo in .b.wheelAlgos";
+  "hb:update rel:m-avg m by wb from hb";
+  "hb:update nW:til count i, mRel:{med each (til count x)#\\:x} rel, mad:{{1.4826*med abs x-med x} each (til count x)#\\:x} rel by algo from `algo`wb xasc hb";
+  "hb:update z:(rel-mRel)%mad from hb";
+  "select algo, wb, n, m:0.01*floor 0.5+100*m, z:0.01*floor 0.5+100*z, nW from hb";
   "count alerts";
   "alerts";
   "venueAlerts";
