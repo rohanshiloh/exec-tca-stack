@@ -1134,7 +1134,7 @@ spawnClose:{ s:first 1?n; sd:$[0.5&gt;first 1?1f;"B";"S"];
     algo:enlist `CLOSE; qty:enlist q; filledQty:enlist 0; limitPx:enlist 0n; born:enlist nTick;
     wTot:enlist 0f; wCum:enlist 0f);
   pub[`ord;(enlist uni s; enlist p; enlist id; enlist `CLOSE; enlist `; enlist sd; enlist "M";
-            enlist q; enlist 0n; enlist "7"; enlist `AUCT; enlist `NEW)];   / tif 7 = at the close (FIX) };
+            enlist q; enlist 0n; enlist "7"; enlist `AUCT; enlist `NEW)] };   / tif 7 = at the close (FIX)
 
 / Strike one price for one name. The street's book is drawn here, at the uncross:
 / market-on-close buys mb and sells ms, and limit-on-close orders a few bps either
@@ -2131,10 +2131,12 @@ tcaDump:{[]
     </div>
     <div class="step" id="step-03">
       <h3><span class="n">03</span>Clean Up</h3>
-      <p>The TP writes a log named after the schema and date. Clear stale logs before a fresh run so recovery tests start from a known state. Once, after updating: the <code>trade</code> table gained <code>cond</code> and <code>tid</code>, so date partitions written before that have five columns and will not query alongside new days. Move them aside, or add the two columns to them with <code>dbmaint</code>'s <code>addcol</code>.</p>
+      <p>The TP writes a log named after the schema and date. Clear stale logs before a fresh run so recovery tests start from a known state. Once, after updating: the <code>trade</code> table gained <code>cond</code> and <code>tid</code>, so date partitions written before that have five columns and will not query alongside new days. Move them aside, or add the two columns to them with <code>dbmaint</code>'s <code>addcol</code>. Then check with <code>du</code> that the old logs have gone, and for a run of hours keep the Mac awake: a sleep stops the feed's timer and leaves a hole in the day.</p>
       <div class="code"><pre><span class="c">/ from exec-tca-stack/</span>
 $ rm -f log/sym20* *_clean
-$ mv log/sym log/sym-old-$(date +%Y%m%d-%H%M) &amp;&amp; mkdir -p log/sym   <span class="c">/ once: a dated name, so it never lands inside an earlier archive</span></pre></div>
+$ mv log/sym log/sym-old-$(date +%Y%m%d-%H%M) &amp;&amp; mkdir -p log/sym   <span class="c">/ once: a dated name, so it never lands inside an earlier archive</span>
+$ du -sh log log/*         <span class="c">/ what is left, and how big</span>
+$ caffeinate -dims &amp;      <span class="c">/ macOS: no sleep while it runs; kill %1 to stop</span></pre></div>
     </div>
     <div class="step" id="step-04">
       <h3><span class="n">04</span>Start, One Process per Tab</h3>

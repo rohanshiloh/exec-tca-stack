@@ -228,7 +228,7 @@ spawnClose:{ s:first 1?n; sd:$[0.5>first 1?1f;"B";"S"];
     algo:enlist `CLOSE; qty:enlist q; filledQty:enlist 0; limitPx:enlist 0n; born:enlist nTick;
     wTot:enlist 0f; wCum:enlist 0f);
   pub[`ord;(enlist uni s; enlist p; enlist id; enlist `CLOSE; enlist `; enlist sd; enlist "M";
-            enlist q; enlist 0n; enlist "7"; enlist `AUCT; enlist `NEW)];   / tif 7 = at the close (FIX) };
+            enlist q; enlist 0n; enlist "7"; enlist `AUCT; enlist `NEW)] };   / tif 7 = at the close (FIX)
 
 / Strike one price for one name. The street's book is drawn here, at the uncross:
 / market-on-close buys mb and sells ms, and limit-on-close orders a few bps either
