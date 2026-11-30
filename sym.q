@@ -37,6 +37,6 @@ refPx:uni!182.4 418.1 121.7 178.9 244.3 503.6 166.2 201.8   / anchor prices
 / venues: four lit, one dark midpoint pool, one internaliser (house flow)
 venues:`ARCA`NSDQ`BATS`EDGX`MLIT`INTL
 lit:`ARCA`NSDQ`BATS`EDGX
-dark:`MLIT                                           / midpoint, prints to tape late
+dark:`MLIT                                           / midpoint; its prints reach the tape at once here
 house:`INTL                                          / internalised — never touches the street
 session:09:30:00.000 16:00:00.000                    / regular-hours window
