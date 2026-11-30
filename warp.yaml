@@ -50,6 +50,6 @@ windows:
         layout:
           cwd: ~/Code/exec-tca-stack
           commands:
-            - exec: printf "\033]0;CTRL\007"; q lab.q
+            - exec: printf "\033]0;CTRL\007"; sleep 6 && q beat.q -push; q lab.q
     active_tab_index: 6
 active_window_index: 0

@@ -34,6 +34,9 @@ q feed.q :5010                        # synthetic feed
 q lab.q                               # control prompt
 ```
 
+In the control prompt, `\l beat.q` makes every process print what it is doing
+every 30 seconds; load it in the feed's terminal too (`\l beat.q`).
+
 Or, in Warp: `cp warp.yaml ~/.warp/launch_configurations/exec-tca-stack.yaml` and
 open the launch configuration. Its paths assume `~/Code/exec-tca-stack`.
 
@@ -55,6 +58,7 @@ In the TCA process try `arrival[]`, `scorecard[]`, `spreads[]`, `ofi[]`, `vwap[]
 | `replay.q` | the same engine over a tickerplant log |
 | `rescue.q` | recover a truncated tickerplant log |
 | `lab.q` | control-prompt helpers |
+| `beat.q` | live progress lines in every process |
 | `dump.q` | write diagnostics to `tcaData.txt` |
 | `warp.yaml` | Warp launch configuration |
 

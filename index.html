@@ -265,8 +265,8 @@ mjx-container svg{max-width:100%}
   <div><h4><a href="#intro">Why Measure a Fill</a></h4><ol><li><a href="#slicing-h">An Order Trades in Pieces</a></li><li><a href="#book-h">The Book &amp; the Spread</a></li><li><a href="#cost-h">What a Fill Costs</a></li><li><a href="#intro-bench">A Benchmark Is a Yardstick</a></li><li><a href="#intro-loop">The TCA Loop</a></li><li><a href="#signed-bps">One Sign Convention</a></li><li><a href="#why-kdb">Why kdb+</a></li></ol></div>
   <div><h4><a href="#glossary">The Vocabulary</a></h4><ol><li><a href="#glossary"><span class="tn">·</span>Every term, one page</a></li><li><a href="#glossary"><span class="tn">·</span>Common mistakes per term</a></li></ol></div>
   <div><h4><a href="#overview">How It Fits Together</a></h4><ol><li><a href="#arch">The Stack</a></li><li><a href="#chained-note">Why a Chained TP</a></li><li><a href="#tables">Four Event Tables</a></li><li><a href="#timeline">One Parent, Every Benchmark</a></li><li><a href="#nbbo">One Quote Is Not the NBBO</a></li><li><a href="#internalise">Internalisation</a></li></ol></div>
-  <div><h4><a href="#source">The Source</a></h4><ol><li><a href="#source">How It Connects</a></li><li><a href="#src-warp">warp.yaml</a></li><li><a href="#src-sym">sym.q</a></li><li><a href="#src-feed">feed.q</a></li><li><a href="#src-engine">engine.q</a></li><li><a href="#src-bench">bench.q</a></li><li><a href="#src-tca">tca.q</a></li><li><a href="#src-replay">replay.q</a></li><li><a href="#src-rescue">rescue.q</a></li><li><a href="#src-lab">lab.q</a></li><li><a href="#src-beyond">beyond.q</a></li><li><a href="#src-dump">dump.q</a></li></ol></div>
-  <div><h4><a href="#run">Run It</a></h4><ol><li><a href="#step-01"><span class="tn">01</span>Check q</a></li><li><a href="#step-02"><span class="tn">02</span>The Files</a></li><li><a href="#step-03"><span class="tn">03</span>Clean Up</a></li><li><a href="#step-04"><span class="tn">04</span>Start, One Process per Tab</a></li><li><a href="#step-05"><span class="tn">05</span>Or Start Without Warp</a></li><li><a href="#step-06"><span class="tn">06</span>Check It's Up</a></li><li><a href="#step-07"><span class="tn">07</span>Ask the CEP</a></li><li><a href="#step-08"><span class="tn">08</span>Stop</a></li></ol></div>
+  <div><h4><a href="#source">The Source</a></h4><ol><li><a href="#source">How It Connects</a></li><li><a href="#src-warp">warp.yaml</a></li><li><a href="#src-sym">sym.q</a></li><li><a href="#src-feed">feed.q</a></li><li><a href="#src-engine">engine.q</a></li><li><a href="#src-bench">bench.q</a></li><li><a href="#src-tca">tca.q</a></li><li><a href="#src-replay">replay.q</a></li><li><a href="#src-rescue">rescue.q</a></li><li><a href="#src-lab">lab.q</a></li><li><a href="#src-beat">beat.q</a></li><li><a href="#src-beyond">beyond.q</a></li><li><a href="#src-dump">dump.q</a></li></ol></div>
+  <div><h4><a href="#run">Run It</a></h4><ol><li><a href="#step-01"><span class="tn">01</span>Check q</a></li><li><a href="#step-02"><span class="tn">02</span>The Files</a></li><li><a href="#step-03"><span class="tn">03</span>Clean Up</a></li><li><a href="#step-04"><span class="tn">04</span>Start, One Process per Tab</a></li><li><a href="#step-05"><span class="tn">05</span>Or Start Without Warp</a></li><li><a href="#step-06"><span class="tn">06</span>Check It's Up</a></li><li><a href="#step-beat"><span class="tn">07</span>Watch It Live</a></li><li><a href="#step-07"><span class="tn">08</span>Ask the CEP</a></li><li><a href="#step-08"><span class="tn">09</span>Stop</a></li></ol></div>
   <div><h4><a href="#benchmarks">The Benchmarks</a></h4><ol><li><a href="#bm-arrival"><span class="tn">·</span>Arrival / IS</a></li><li><a href="#bm-vwap"><span class="tn">·</span>VWAP · TWAP · PWP · Close</a></li><li><a href="#bm-markout"><span class="tn">·</span>Markouts &amp; Spread</a></li><li><a href="#bm-pwp"><span class="tn">·</span>PWP &amp; the Range</a></li><li><a href="#bm-opp"><span class="tn">·</span>Opportunity Cost</a></li><li><a href="#bm-blind"><span class="tn">·</span>What Each One Is Blind To</a></li><li><a href="#bm-close"><span class="tn">C</span>The Close &amp; the Auction</a></li><li><a href="#bm-cheat"><span class="tn">★</span>The Cheat Sheet</a></li><li><a href="#bm-which"><span class="tn">?</span>Which One Should I Use?</a></li><li><a href="#bm-notation"><span class="tn">≡</span>Notation</a></li></ol></div>
   <div><h4><a href="#algo-wheel">The Algo Wheel</a></h4><ol><li><a href="#aw-algo">What an Algo Is</a></li><li><a href="#aw-problem">Which One, When?</a></li><li><a href="#aw-wheel">What the Wheel Does</a></li><li><a href="#aw-controller">From Scorecard to Controller</a></li></ol></div>
   <div><h4><a href="#schedule">Fast or Slow</a></h4><ol><li><a href="#ac-objective">The Objective</a></li><li><a href="#ac-frontier">The Efficient Frontier</a></li><li><a href="#ac-vwap-twap">VWAP Against TWAP</a></li></ol></div>
@@ -848,7 +848,7 @@ windows:
         layout:
           cwd: ~/Code/exec-tca-stack
           commands:
-            - exec: printf "\033]0;CTRL\007"; q lab.q
+            - exec: printf "\033]0;CTRL\007"; sleep 6 &amp;&amp; q beat.q -push; q lab.q
     active_tab_index: 6
 active_window_index: 0</pre></div>
       </div>
@@ -1911,6 +1911,89 @@ bps:{ 0.01*floor 0.5+100*x };                 / round to 2dp for the eye
 -1"lab → status[] to ping all five; h`TCA to open the CEP; e.g. (h`TCA)\"scorecard[]\"";</pre></div>
       </div>
     </details>
+    <details class="srcfile" id="src-beat">
+      <summary><span class="fn">beat.q</span><span class="role">each tab says what it is doing</span><span class="lc">77 lines</span></summary>
+      <div class="body">
+        <div class="desc">Load it into a process and that process prints one line on what it does, then a summary every 30 seconds of what came in, what went out and what it holds. Loaded from CTRL it loads itself into the TP, RDB, HDB, CHAIN and TCA over handles; the feed has no port, so it is loaded there by hand. It only reads what each process already holds; on the chained TP it also wraps <code>upd</code>, to count what it relays. <code>.beat.stop[]</code> undoes it.</div>
+        <div class="code"><pre>/ beat.q: each process says, in its own tab, what it does and what it has just done.
+/ One line when it loads, then one every 30 s. It only reads what each process already holds.
+/ From CTRL, with the stack up:   \l beat.q        loads it into TP, RDB, HDB, CHAIN and TCA
+/ In the FEED tab (it has no port, so load it by hand):   \l beat.q
+/ Or from a shell:                q beat.q -push   same as CTRL, then exits
+/ Change the interval with .beat.iv:0D00:00:10; undo with .beat.stop[].
+
+/ ── who am I: by port, or, with no port, the feed or the CTRL tab ──────────
+.beat.port:"j"$system"p";
+.beat.me:$[.beat.port; ((5010+til 5)!`TP`RDB`HDB`CHAIN`TCA) .beat.port; `sessX in key `.; `FEED; `CTRL];
+if[null .beat.me; .beat.me:`other];
+
+/ ── helpers ─────────────────────────────────────────────────────────────
+.beat.f:{reverse "," sv 3 cut reverse string `long$x};               / 1234567 -&gt; "1,234,567"
+.beat.kv:{", " sv {string[x]," ",.beat.f y}'[key x;value x]};        / "quote 12, trade 3"
+.beat.secs:{string[`long$x]," s"};
+.beat.mb:{.beat.f[1e-6*.Q.w[]`used]," MB in use"};
+.beat.say:{-1 string[`second$.z.T]," ",string[.beat.me],": ",x;};
+.beat.cnt:{x!{@[{count get x};x;0]} each x};                       / rows in each named table
+.beat.iv:0D00:00:30; .beat.t0:.z.p; .beat.n:0;
+
+/ ── what each one says on load ──────────────────────────────────────────
+.beat.hello:`TP`RDB`HDB`CHAIN`TCA`FEED!(
+  {"I am the order-flow tickerplant. The feed sends me quotes, prints, orders and executions; I write each message to ",(last "/" vs string .u.L)," and publish it to the RDB and the chained TP. At midnight I tell them the day is over."};
+  {"I subscribe to the TP and hold today's ",(", " sv string tables`.)," in memory. At end of day I save them to the HDB on 5012 and start the new day empty."};
+  {"I serve past days from log/sym. The RDB tells me to reload after it saves a day."};
+  {"I subscribe to the TP and relay every message to the TCA, so a slow TCA query can never hold up the TP. I keep no log and no data."};
+  {"I am the TCA engine. I subscribe to the chained TP, stamp each parent's arrival mid, score each fill, and look for algos or venues going wrong every 10 s."};
+  {"I simulate the market and the broker: a 385-minute session, closing auction included, squeezed into ",string[`minute$dayLen]," of wall clock and repeated. I publish everything to the TP."});
+
+/ ── what each one says every .beat.iv ───────────────────────────────────
+.beat.TP:{[s] m:.u.i-.beat.was; .beat.was:.u.i;
+  "last ",.beat.secs[s],": logged ",.beat.f[m]," messages (",.beat.f[m%s],"/s) and sent each one to its subscribers (",
+  .beat.kv[count each .u.w],"). ",(last "/" vs string .u.L)," now holds ",.beat.f[.u.i]," messages, ",.beat.f[1e-6*hcount .u.L]," MB."};
+.beat.RDB:{[s] c:.beat.cnt tables`.; d:0|c-.beat.was; .beat.was:c;
+  "last ",.beat.secs[s],": received ",.beat.kv[d]," rows. I hold ",.beat.kv[c]," rows of today, ",.beat.mb[],"."};
+.beat.HDB:{[s] d:@[get;`date;`date$()];
+  $[count d; "I serve ",string[count d]," past days, ",string[first d]," to ",string[last d],".";
+    "No past days on disk yet: the RDB saves the first one at midnight."]};
+.beat.CHAIN:{[s] m:.beat.n; .beat.n:0;
+  "last ",.beat.secs[s],": relayed ",.beat.f[m]," messages (",.beat.f[m%s],"/s) to my subscribers (",.beat.kv[count each .u.w],")."};
+.beat.TCA:{[s] c:.beat.cnt `trade`execs`parent`algoOrd`alerts; d:0|c-.beat.was; .beat.was:c;
+  "last ",.beat.secs[s],": took in ",.beat.f[d`trade]," prints and ",.beat.f[d`execs]," execution reports. Today so far: ",
+  .beat.f[c`parent]," parents in ",.beat.f[c`algoOrd]," algo orders, ",.beat.f[exec count i from execs where execType="F"],
+  " fills scored, ",.beat.f[c`alerts]," alerts."};
+.beat.FEED:{[s] x:sessX[]; m:tidN-.beat.was; .beat.was:tidN;
+  ph:$[x&lt;aucX0; "continuous trading"; doneDay&gt;=dayNo[]; "closed: the auction has struck"; "closing auction, ends at a random moment"];
+  "day ",string[1+dayNo[]],", ",string[09:15+`long$x*385]," on the session clock: ",ph,". Last ",.beat.secs[s],": ",
+  .beat.f[m]," prints to the tape; ",string[count active]," algo orders working."};
+
+/ ── the timer: run the process's own .z.ts first, then ours ──────────────
+.beat.tick:{if[.z.p&lt;.beat.t0+.beat.iv; :()]; s:1e-9*"j"$.z.p-.beat.t0; .beat.t0:.z.p;
+  .beat.say @[.beat .beat.me;s;{"beat: ",x}]};
+
+.beat.start:{
+  .beat.was:$[.beat.me=`TP; .u.i; .beat.me=`RDB; .beat.cnt tables`.; .beat.me=`TCA; .beat.cnt `trade`execs`parent`algoOrd`alerts;
+    .beat.me=`FEED; tidN; 0];
+  if[(.beat.me=`CHAIN) &amp; not `upd0 in key `.beat; .beat.upd0:upd; `upd set {[t;x] .beat.n+:1; .beat.upd0[t;x]}];
+  if[not `ts0 in key `.beat; .beat.ts0:@[get;`.z.ts;{{}}]; .beat.t:system"t";
+    .z.ts:{.beat.ts0 x; .beat.tick[]}; if[0=.beat.t; system"t 1000"]];
+  .beat.say .beat.hello[.beat.me][]," A line every ",.beat.secs[1e-9*"j"$.beat.iv],"."};
+
+.beat.stop:{
+  if[`ts0 in key `.beat; .z.ts:.beat.ts0; if[0=.beat.t; system"t 0"]; delete ts0 from `.beat];
+  if[`upd0 in key `.beat; `upd set .beat.upd0; delete upd0 from `.beat];
+  -1"beat: stopped";};
+
+/ ── CTRL: load this file into each process over a handle ─────────────────
+.beat.push:{
+  f:(first system"pwd"),"/beat.q";
+  {[f;p] h:@[hopen;(`$"::",string p;1000);0Ni];
+    if[null h; :-1"beat: nothing on ",string p];
+    r:@[h;"\\l ",f;{"failed: ",x}]; hclose h;
+    -1"beat: loaded on ",string[p],$[10h=type r; " (",r,")"; ""];}[f] each 5010+til 5;
+  if[`push in key .Q.opt .z.x; exit 0]};
+
+$[.beat.me=`CTRL; .beat.push[]; .beat.me in key .beat.hello; .beat.start[]; -1"beat: nothing to report here"];</pre></div>
+      </div>
+    </details>
     <details class="srcfile" id="src-dump">
       <summary><span class="fn">dump.q</span><span class="role">write TCA diagnostics to tcaData.txt</span><span class="lc">209 lines</span></summary>
       <div class="body">
@@ -2157,6 +2240,7 @@ tcaDump:{[]
   replay.q   <span class="c">/ batch TCA over a log</span>
   rescue.q   <span class="c">/ recover a corrupt log</span>
   lab.q      <span class="c">/ CTRL-tab helpers</span>
+  beat.q     <span class="c">/ each tab says what it is doing (Run It 07)</span>
   dump.q     <span class="c">/ tcaDump[] and tcaEod[]: run every lab, write the results</span>
   README.md
   warp.yaml  <span class="c">/ Warp launch config — start all tabs</span>
@@ -2233,7 +2317,7 @@ windows:
         layout:
           cwd: ~/Code/exec-tca-stack
           commands:
-            - exec: printf "\033]0;CTRL\007"; q lab.q
+            - exec: printf "\033]0;CTRL\007"; sleep 6 &amp;&amp; q beat.q -push; q lab.q
     active_tab_index: 6
 active_window_index: 0</pre></div>
         </div>
@@ -2255,7 +2339,8 @@ q tca.q :5013 -p 5014
 <span class="c">/ 6 feed — publishes to the plant</span>
 q feed.q :5010
 <span class="c">/ 7 ctrl — where you type</span>
-q lab.q</pre></div>
+q lab.q
+q)\l beat.q   <span class="c">/ then each tab reports what it is doing (step 07)</span></pre></div>
     </div>
     <div class="step" id="step-06">
       <h3><span class="n">06</span>Check It's Up</h3>
@@ -2271,8 +2356,19 @@ TCA  5014 up
 q)(hopen 5011)"count execs"   <span class="c">/ fills so far</span>
 418</pre></div>
     </div>
+    <div class="step" id="step-beat">
+      <h3><span class="n">07</span>Watch It Live</h3>
+      <p>With <code>beat.q</code> loaded, each tab says what its process does and, every 30 seconds, what came in, what went out and what it holds: the TP's message rate and log size, the RDB's rows, the chained TP's relay rate, the TCA's parents and fills, and the feed's simulated day, session clock and phase. Warp's CTRL tab loads it into the five processes with ports a few seconds after launch. The feed has no port, so load it there yourself.</p>
+      <div class="code"><pre><span class="c">/ in CTRL (Warp's CTRL tab runs  q beat.q -push  for you)</span>
+q)\l beat.q
+<span class="c">/ in FEED</span>
+q)\l beat.q
+<span class="c">/ in any tab</span>
+q).beat.iv:0D00:00:10   <span class="c">/ a line every 10 s instead</span>
+q).beat.stop[]          <span class="c">/ quiet again</span></pre></div>
+    </div>
     <div class="step" id="step-07">
-      <h3><span class="n">07</span>Ask the CEP</h3>
+      <h3><span class="n">08</span>Ask the CEP</h3>
       <p>The benchmark wrappers take no arguments — they read the live tables. The labs take each one apart.</p>
       <div class="code"><pre>q)h:hopen 5014
 q)h"5#0!scorecard[]"
@@ -2285,7 +2381,7 @@ BATS  0D00:00:01 13152         3954800 -0.01313969
 BATS  0D00:00:10 13152         3954800 -0.1966978</pre></div>
     </div>
     <div class="step" id="step-08">
-      <h3><span class="n">08</span>Stop</h3>
+      <h3><span class="n">09</span>Stop</h3>
       <p>Kill the feed first so the plant stops taking data, then the rest in any order. Logs stay on disk for replay and recovery labs.</p>
       <div class="code"><pre><span class="c">/ in the feed tab</span>
 q)\t 0        <span class="c">/ pause the timer</span>
