@@ -70,7 +70,13 @@ aucX0:375%385;
 aucW:1-aucX0;
 dayNo:{ (`long$.z.p-t0) div `long$dayLen };
 drawEnd:{ aucX0+aucW*0.8+0.2*first 1?1f };     / where today's random close falls
-endX:drawEnd[]; doneDay:-1; aucRef:n#0n;
+endX:drawEnd[]; doneDay:-1; lastDay:0; aucRef:n#0n;
+/ NSE's reference price is the VWAP of the last 15 minutes of continuous trading
+/ (15:15-15:30), falling back to the last trade. Every print in that window, ours
+/ included, is added up per name; with no print, the mid stands in for the last trade.
+refX0:aucX0-15%385;
+refN:n#0f; refV:n#0f;
+refAdd:{[ix;px;sz] if[sessX[]>=refX0; @[`refN;ix;+;px*sz]; @[`refV;ix;+;`float$sz]]};
 isCont:{ sessX[]<aucX0 };
 dayVol:{ x*36000*eVol 1.1 }[1];                 / about what one name trades in a day
 
@@ -97,7 +103,8 @@ pushQuotes:{ nv:count lit; r:n*nv;
 pushTape:{ if[not isCont[]; tapeVol::n#0f; :()];   / no continuous prints in the auction
   k:1|floor (10+rand 20)*uShape sessX[]; ix:k?n;   / 10–29 prints a tick, shaped by the day
   sz:lot*1+k?10; tapeVol::@[n#0f; ix; +; `float$sz];          / the VWAP clock reads this
-  pub[`trade;(uni ix; pool k?count pool; (mid ix)+0.005*rnd k; sz)]; };
+  px:(mid ix)+0.005*rnd k; refAdd[ix;px;sz];
+  pub[`trade;(uni ix; pool k?count pool; px; sz)]; };
 
 / ── order / execution flow ──────────────────────────────────────────────
 / parent (the PM's order) -> algo orders (one per broker algo) -> children -> fills.
@@ -191,12 +198,14 @@ workOrders:{ if[(0=count active) | not isCont[]; :()];
   pub[`execs;(a`sym; a`parentOrderID; a`algoOrderID; a`algo; nid'[c#"C"]; a`side; c#"F";
              px; slice; lv; cum; vn; liq)];
   pub[`trade;(a`sym; vn; px; slice)];           / our own fills print on the tape too
+  refAdd[si;px;slice];
   `active upsert (cols active)#update filledQty:cum from a;   / write progress back by key
   if[count fin:a[`algoOrderID] where lv<=0; delete from `active where algoOrderID in fin]; };
 
 / A Target Close parent: one CLOSE algo order for the whole size, sent as a
-/ market-on-close order. It does nothing until the uncross, where it fills at the
-/ closing price (or partly, if its side of the book is the heavy one).
+/ market-on-close order. The broker holds it (it may arrive before the auction
+/ opens) and it does nothing until the uncross, where it fills at the closing
+/ price (or partly, if its side of the book is the heavy one).
 spawnClose:{ s:first 1?n; sd:$[0.5>first 1?1f;"B";"S"];
   q:lot*10*1+first 1?40; p:nid"P"; id:nid"A";
   pub[`ord;(enlist uni s; enlist p; enlist `; enlist `; enlist `; enlist sd; enlist "M";
@@ -241,14 +250,18 @@ uncross:{ c:select from active where algo=`CLOSE;
         pub[`execs;(o`sym; o`parentOrderID; o`algoOrderID; o`algo; nid'[ck#"C"]; o`side; ck#"F";
                    ck#cp; fq; (o`qty)-fq; fq; ck#`AUCT; ck#"C")]]];   / already inside the one auction print
     mid[i]:cp; i+:1];
-  prevMid::mid; impD::n#0f;
+  prevMid::mid; impD::n#0f; refN::n#0f; refV::n#0f;
   delete from `active where algo=`CLOSE; };      / what did not fill is cancelled at the close
 
 / Run each tick: note the reference price when the auction opens, uncross at the
 / random end, and draw tomorrow's random end.
 closeStep:{ d:dayNo[]; x:sessX[];
+  / a new day whose predecessor never uncrossed (the machine slept through it):
+  / cancel the stranded market-on-close orders and forget that day's reference
+  if[d>lastDay; if[doneDay<lastDay; delete from `active where algo=`CLOSE;
+      aucRef::n#0n; refN::n#0f; refV::n#0f]; lastDay::d];
   if[d<=doneDay; :()];
-  if[(x>=aucX0) & null first aucRef; aucRef::mid];
+  if[(x>=aucX0) & null first aucRef; aucRef::?[refV>0; refN%refV; mid]];
   if[x>=endX; uncross[]; doneDay::d; aucRef::n#0n; endX::drawEnd[]] };
 
 / an algo order that has not finished within 60s is abandoned: its unfilled

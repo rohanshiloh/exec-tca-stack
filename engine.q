@@ -115,6 +115,7 @@ wheelPaired:{ p:.b.wheelPairs[algoOrd;execs];
 
 / why: the same slippage per parent, fitted on how each one was traded
 drivers:{ f:.b.wheelFeatures[parent;trade;execs;ord];
+  f:select from f where not parentOrderID in exec parentOrderID from algoOrd where algo=`CLOSE;   / Target Close fills in the auction, not on the drivers
   X:flip (count[f]#1f; f`limited; f`pov; f`sizeK; f`passiveShare; f`toxicShare; f`darkShare);
   r:.b.olsFit[X; f`slipBps];
   ([] driver:`intercept`limited`pov`sizeK`passiveShare`toxicShare`darkShare;
