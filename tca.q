@@ -17,7 +17,7 @@ TP:$[count .z.x; first .z.x; ":5013"];
 / F8 live: every 10s, append any algo running away from its own baseline.
 / Exception-based: the table stays empty until something needs a human.
 alerts:([] time:`timespan$(); algo:`symbol$(); n:`long$(); recentBps:`float$();
-  baseBps:`float$(); z:`float$(); recentFill:`float$(); baseFill:`float$());
+  baseBps:`float$(); z:`float$(); recentFill:`float$(); baseFill:`float$(); thin:`boolean$());
 venueAlerts:([] time:`timespan$(); venue:`symbol$(); n:`long$(); recentBps:`float$();
   baseBps:`float$(); z:`float$());
 / one alert per episode: an algo or venue already flagged in the last 2 minutes waits

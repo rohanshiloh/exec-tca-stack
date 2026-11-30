@@ -39,6 +39,13 @@ tcaQueries:(
   "5#select parentOrderID,sym,side,limitPx,averageFillPrice,vwap,inLimitVwap from limited[]";
   "5#pwp[]";
   "select n:count i, avgLanded:avg landed, medLanded:med landed by side from pwp[]";
+  "pq:pwp[]";
+  "pp:first exec parentOrderID from pq where landed within 0.3 0.7, filled within 10000 30000";
+  "ppr:select from pq where parentOrderID=pp";
+  "ppr";
+  "pw:select time, px, size from trade where sym=first ppr`sym, time>=first ppr`arrivalTime";
+  "pw:(1+first where (sums pw`size)>=(first ppr`filled)%0.2)#pw";
+  "pw";
   "bands[]";
   "5#select parentOrderID,sym,side,slipBps,mktBps,execBps from context[]";
   "select n:count i, avgSlip:avg slipBps, avgMkt:avg mktBps, avgExec:avg execBps, devSlip:dev slipBps, devExec:dev execBps from context[]";
@@ -52,7 +59,7 @@ tcaQueries:(
   "count .b.wheelPairs[algoOrd;execs]";
   "5#.b.wheelPairs[algoOrd;execs]";
   "wheelPaired[]";
-  ".b.exceptions[algoArrival[]; max execs`time; 0D00:02; 0D00:01; 5; 0f]";
+  ".b.exceptions[algoArrival[]; max execs`time; 0D00:02; 0D00:01; 5; 0f; 20]";
   "exceptions[]";
   "hb:0!select n:count i, m:avg slipBps by algo, wb:0D00:02 xbar arrivalTime from algoArrival[] where filled>0, algo in .b.wheelAlgos";
   "hb:update rel:m-avg m by wb from hb";
@@ -118,7 +125,7 @@ tcaQueries:(
   ".b.twap[quote;`NVDA; min quote`time; max quote`time]";
   ".b.closePx[trade]";
   ".b.pretrade[0.5; 0.018; 200000; 4000000]";
-  "sq:select adv:sum size, sigma:dev 1_deltas log px by sym from trade";
+  "sq:(select sigma:dev 1_deltas log px by sym from trade) lj .b.dailyVol trade";
   "a:select parentOrderID,sym,costBps:neg slipBps,Q:filled from arrival[] where filled>0";
   "a:update pred:1e4*sigma*sqrt Q%adv from a lj sq";
   "fitC:(sum a[`pred]*a`costBps)%sum a[`pred]*a`pred";

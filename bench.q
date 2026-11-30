@@ -142,6 +142,10 @@ days:{[trade] update day:0^prev sums cond=`$"6" by sym from trade };
 dayOf:{[trade;x]
   c:update day:1+til count i by sym from select sym, time from trade where cond=`$"6";
   update 0^day from aj[`sym`time; x; c] };
+/ average daily volume per sym: the mean over the run's completed simulated days,
+/ leaving out the one still trading unless it is the only one
+dailyVol:{[trade] d:select vol:sum size by sym, day from .b.days trade;
+  select adv:avg vol where (day<max day)|1=count day by sym from d };
 
 / closing price per sym and day — the 'close' benchmark: the day's closing auction
 / print, or, for a day still trading, its last print so far.

@@ -166,7 +166,9 @@
 /  - "usually" is the median and the median absolute deviation, so a few wild
 /    windows (dark fills have heavy tails) cannot widen the yardstick.
 / Orders younger than h are still working, so their window is not complete yet.
-.b.exceptions:{[aa;now;w;h;minW;zMax]
+/ minN: a window with fewer orders still alerts, but flagged thin: its average is
+/ noisier and its z runs wider, so treat it as low confidence (see the F8 heatmap).
+.b.exceptions:{[aa;now;w;h;minW;zMax;minN]
   e:now-h; cw:(w xbar e)-w;                                  / last complete window
   aa:select from aa where filled>0, arrivalTime<cw+w;
   b:0!select n:count i, m:avg slipBps, f:avg fillRate by algo, wb:w xbar arrivalTime from aa;
@@ -174,7 +176,7 @@
   s:select nW:count i, baseBps:avg m, mRel:med rel, mad:1.4826*med abs rel-med rel,
       baseFill:avg f by algo from b where wb<cw;
   t:update z:(rel-mRel)%mad from (select from b where wb=cw) lj s;
-  select algo, n, recentBps:m, baseBps, z, recentFill:f, baseFill from t where nW>=minW, mad>0, zMax<abs z };
+  select algo, n, recentBps:m, baseBps, z, recentFill:f, baseFill, thin:n<minN from t where nW>=minW, mad>0, zMax<abs z };
 
 / ── F9 venue mix ─────────────────────────────────────────────────────────
 / where each algo's shares actually went, and how it got them
@@ -198,7 +200,7 @@
 / estimate for its size (§Market Impact), so "expected" means what this order
 / should have cost, not what the algo cost earlier today. C is the fitted constant.
 .b.vsModel:{[aa;trade;C;now;w;minN;zMax]
-  sq:select adv:sum size, sigma:dev 1_deltas log px by sym from trade;
+  sq:(select sigma:dev 1_deltas log px by sym from trade) lj .b.dailyVol trade;
   a:select algo, sym, arrivalTime, costBps:neg slipBps, Q:filled from aa where filled>0;
   a:update expBps:C*1e4*sigma*sqrt Q%adv from a lj sq;
   r:select n:count i, costBps:avg costBps, expBps:avg expBps, sd:dev costBps-expBps
@@ -249,7 +251,7 @@
 / live tables: parent (arrivalMid, stamped from quote when the order arrived), execs
 / (the fills) and trade (the tape, for ADV and sigma). Nothing is stored.
 .b.costCurve:{[a;trade;C;k]
-  sq:select adv:sum size, sigma:dev 1_deltas log px by sym from trade;
+  sq:(select sigma:dev 1_deltas log px by sym from trade) lj .b.dailyVol trade;   / ADV: per simulated day
   a:select sym, costBps:neg slipBps, Q:filled from a where filled>0;
   a:update z:Q%adv, pred:1e4*sigma*sqrt Q%adv from a lj sq;
   0!select n:count i, pctADV:100*avg z, costBps:avg costBps, se:(dev costBps)%sqrt count i,

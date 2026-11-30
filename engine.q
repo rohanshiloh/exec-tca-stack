@@ -71,7 +71,7 @@ pwp:{ .b.pwpTable[parent;trade;execs;0.2] };
 bands:{ .b.pitBands[execs;quote] };
 context:{ .b.contextNorm[parent;execs;quote] };
 peers:{ .b.pctScore[parent;execs] };
-exceptions:{ .b.exceptions[select from algoArrival[] where algo in .b.wheelAlgos; max execs`time; 0D00:02; 0D00:01; 10; 3f] };   / 2-min windows, done orders, 10+ past windows
+exceptions:{ .b.exceptions[select from algoArrival[] where algo in .b.wheelAlgos; max execs`time; 0D00:02; 0D00:01; 10; 3f; 20] };   / 2-min windows, done orders, 10+ past windows; under 20 orders is thin
 venueMix:{ .b.venueMix execs };
 top5:{ .b.top5 execs };
 vsModel:{[C] .b.vsModel[algoArrival[]; trade; C; max execs`time; 0D00:05; 20; 3f] };
