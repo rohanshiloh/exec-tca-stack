@@ -85,6 +85,11 @@ cxl:{[o] if[count o; k:count o;
   pub[`ord;(o`sym; o`parentOrderID; o`algoOrderID; o`algo; k#`; o`side; ?[null o`limitPx;"M";"L"];
             (o`qty)-o`filledQty; o`limitPx; ?[o[`algo]=`CLOSE;"7";"0"]; k#`; k#`CANCEL)]]};
 isCont:{ sessX[]<aucX0 };
+/ every print carries a TAQ-style sale condition and a trade id. TAQ's field can hold
+/ up to four codes and CTA leaves a regular trade blank; this feed uses UTP's: one
+/ code per print, @ for a regular trade, 6 for the closing auction's print.
+tidN:0;
+tids:{ r:tidN+til x; tidN::tidN+x; r };
 dayVol:{ x*36000*eVol 1.1 }[1];                 / about what one name trades in a day
 
 / ── market data ─────────────────────────────────────────────────────────
@@ -111,7 +116,7 @@ pushTape:{ if[not isCont[]; tapeVol::n#0f; :()];   / no continuous prints in the
   k:1|floor (10+rand 20)*uShape sessX[]; ix:k?n;   / 10–29 prints a tick, shaped by the day
   sz:lot*1+k?10; tapeVol::@[n#0f; ix; +; `float$sz];          / the VWAP clock reads this
   px:(mid ix)+0.005*rnd k; refAdd[ix;px;sz];
-  pub[`trade;(uni ix; pool k?count pool; px; sz)]; };
+  pub[`trade;(uni ix; pool k?count pool; px; sz; k#`$"@"; tids k)]; };
 
 / ── order / execution flow ──────────────────────────────────────────────
 / parent (the PM's order) -> algo orders (one per broker algo) -> children -> fills.
@@ -204,7 +209,7 @@ workOrders:{ if[(0=count active) | not isCont[]; :()];
   cum:a[`filledQty]+slice; lv:a[`qty]-cum;      / per algo order, mirroring FIX CumQty / LeavesQty
   pub[`execs;(a`sym; a`parentOrderID; a`algoOrderID; a`algo; nid'[c#"C"]; a`side; c#"F";
              px; slice; lv; cum; vn; liq)];
-  pub[`trade;(a`sym; vn; px; slice)];           / our own fills print on the tape too
+  pub[`trade;(a`sym; vn; px; slice; c#`$"@"; tids c)];   / our own fills print on the tape too
   refAdd[si;px;slice];
   `active upsert (cols active)#update filledQty:cum from a;   / write progress back by key
   if[count fin:a[`algoOrderID] where lv<=0; delete from `active where algoOrderID in fin]; };
@@ -247,7 +252,7 @@ uncross:{ c:select from active where algo=`CLOSE;
     bp:ref*1+1e-4*-25+30*m?1f; sp:ref*1+1e-4*-5+30*m?1f;     / limits: buys mostly below, sells above
     bq:lot*floor (B*0.6%m)*(0.5+m?1f)%lot; sq:lot*floor (B*0.6%m)*(0.5+m?1f)%lot;
     r:strike[mb;ms;bp;bq;sp;sq;ref]; cp:0.0001*floor 0.5+1e4*r 0; vol:r 1;
-    if[vol>0; pub[`trade;(enlist s; enlist `AUCT; enlist cp; enlist vol)]];
+    if[vol>0; pub[`trade;(enlist s; enlist `AUCT; enlist cp; enlist vol; enlist `$"6"; tids 1)]];   / the closing print
     / market-on-close goes first; if one side's MOC alone exceeds what matched, it is pro-rated
     if[count o;
       fb:1f&vol%mb; fs:1f&vol%ms;

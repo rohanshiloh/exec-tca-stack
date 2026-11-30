@@ -13,9 +13,11 @@ quote:([]                                   / top of book, per venue
   time:`timespan$(); sym:`g#`symbol$(); venue:`symbol$();
   bid:`float$(); ask:`float$(); bsize:`long$(); asize:`long$() )
 
-trade:([]                                   / the consolidated tape (prints)
+trade:([]                                   / the consolidated tape (prints), TAQ-style
   time:`timespan$(); sym:`g#`symbol$(); venue:`symbol$();
-  px:`float$(); size:`long$() )
+  px:`float$(); size:`long$();
+  cond:`symbol$();                          / sale condition, UTP codes: @ regular, 6 closing print
+  tid:`long$() )                            / trade id: this feed's own event number
 
 ord:([]                                      / order events: new / replace / cancel
   time:`timespan$(); sym:`g#`symbol$(); parentOrderID:`symbol$();

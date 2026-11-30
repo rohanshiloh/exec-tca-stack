@@ -84,10 +84,11 @@ brokerReport:{ .b.brokerReport[parent;execs;quote;trade] };
 / four-way shortfall: decision = the mid 5s before arrival, end = the close
 shortfall4:{ .b.shortfall4[parent;algoOrd;execs;quote;0D00:00:05; exec sym!closePx from closes[]] };
 dayBench:{ .b.dayBench[parent;execs;trade;refPx] };        / refPx stands in for yesterday's close
-/ the closing auctions: one print per name per day, venue AUCT. jumpBps is how far
-/ the struck close sat from the last continuous print: the auction's own price move.
-auctions:{ a:select time, sym, closePx:px, auctionVol:size from trade where venue=`AUCT;
-  b:select time, sym, lastCont:px from trade where venue<>`AUCT;
+/ the closing auctions: one print per name per day, found as in TAQ by its sale
+/ condition (6 = closing print). jumpBps is how far the struck close sat from the
+/ last continuous print: the auction's own price move.
+auctions:{ a:select time, sym, closePx:px, auctionVol:size, tid from trade where cond=`$"6";
+  b:select time, sym, lastCont:px from trade where cond<>`$"6";
   update jumpBps:1e4*(closePx-lastCont)%lastCont from aj[`sym`time; a; b] };
 / Target Close orders, scored two ways: against the close they were sent to get
 / (zero by construction: every fill is AT the close) and against arrival.

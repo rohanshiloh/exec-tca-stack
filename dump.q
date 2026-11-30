@@ -78,7 +78,8 @@ tcaQueries:(
   "select n:count i, avgPov:avg pov, medPov:med pov, maxPov:max pov by algo from (pov[] lj `parentOrderID xkey solo) where not null algo";
   "auctions[]";
   "select days:count i, avgVol:avg auctionVol, avgJump:avg jumpBps, sdJump:dev jumpBps by sym from auctions[]";
-  "select aucShare:(sum size where venue=`AUCT)%sum size by sym from trade";
+  "select aucShare:(sum size where cond=`$\"6\")%sum size by sym from trade";
+  "select n:count i, shares:sum size by cond from trade";
   "select n:count i, filledPct:avg fillRate, vsArrival:avg slipBps, sdArrival:dev slipBps, vsClose:avg vsCloseBps from closeOrders[] where filled>0";
   "select n:count i, lifeSec:avg lifeSec, medLife:med lifeSec by algo from select algo:first algo, lifeSec:1e-9*`long$(last time)-first time by algoOrderID from execs";
   "5#bars[]";
