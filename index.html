@@ -239,6 +239,7 @@ mjx-container svg{max-width:100%}
 @media (max-width:1180px){.annot>p,.annot>.lead,.annot>h3{max-width:none}
   .mnote{float:right;clear:right;width:min(46%,260px);margin:4px 0 10px 20px;padding:9px 13px;border-left:3px solid var(--accent);background:var(--code-bg);border-radius:0 4px 4px 0;font-size:12px}}
 @media (max-width:560px){.annot .mnote{float:none;width:auto;margin:11px 0}}
+.giscus{margin-top:12px;min-width:0}
 .math{min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;text-align:center;color:var(--fg);margin:14px 0 18px;padding:6px 0;font-size:15px}.math svg{max-width:none}
 </style>
 
@@ -250,7 +251,7 @@ mjx-container svg{max-width:100%}
   <div class="meta">KDB-X Community Edition<br>~/Code/exec-tca-stack<br>equities · regular hours · signed bps<br><button class="themebtn" id="themebtn" type="button" aria-label="Switch colour theme">Theme: auto</button></div>
 </header>
 
-<p class="abstract">A small, complete tick stack for execution analysis: a synthetic feed drives quotes, the tape, and a stream of parent and child orders through a tickerplant; a chained tickerplant isolates a complex-event processor (CEP) that stamps arrival price on every parent and computes the benchmarks a desk actually argues about — arrival price and implementation shortfall (IS), VWAP, TWAP, markouts, effective and realised spread, a venue scorecard, and order-flow imbalance. Every number is one <code>aj</code> or one <code>select … by</code> away from the raw events, and the same engine runs live on today and in batch over a replayed log.</p>
+<p class="abstract">A small, complete tick stack for execution analysis. A synthetic feed plays a U-shaped trading day that ends in a closing auction: quotes, the tape, and parent orders worked by five broker algos (VWAP, TWAP, POV, Arrival and Dark, plus Target Close at the auction) all flow through a tickerplant. A chained tickerplant isolates a complex-event processor (CEP) that stamps the arrival price on every parent and computes the benchmarks a desk actually argues about: arrival price and implementation shortfall (IS), VWAP, TWAP, the close, markouts, effective and realised spread, a venue scorecard and order-flow imbalance. It then scores the algos against each other, which is what an algo wheel uses to decide where the next order goes. Every number is one <code>aj</code> or one <code>select … by</code> away from the raw events, and the same engine runs live on today and in batch over a replayed log.</p>
 
 <nav class="toc" id="contents" aria-label="Contents">
   <div><h4><a href="#intro">Why Measure a Fill</a></h4><ol><li><a href="#slicing-h">An Order Trades in Pieces</a></li><li><a href="#book-h">The Book &amp; the Spread</a></li><li><a href="#cost-h">What a Fill Costs</a></li><li><a href="#intro-bench">A Benchmark Is a Yardstick</a></li><li><a href="#intro-loop">The TCA Loop</a></li><li><a href="#signed-bps">One Sign Convention</a></li><li><a href="#why-kdb">Why kdb+</a></li></ol></div>
@@ -295,6 +296,7 @@ mjx-container svg{max-width:100%}
     <li><a href="#lab-f13"><span class="tn">F13</span>The Rest of the Yardsticks</a></li>
   </ol></div>
   <div><h4><a href="#references">References</a></h4><ol><li><a href="#references"><span class="tn">·</span>Microstructure &amp; Order Books</a></li><li><a href="#references"><span class="tn">·</span>kdb+ Plumbing</a></li><li><a href="#references"><span class="tn">·</span>TCA &amp; Data</a></li></ol></div>
+  <div><h4><a href="#comments">Comments</a></h4><ol><li><a href="#comments"><span class="tn">·</span>Leave a comment</a></li></ol></div>
   <div><h4><a href="#fig-slicing">Diagrams</a></h4><ol><li><a href="#fig-slicing"><span class="tn">1</span>Slicing a Parent Order</a></li><li><a href="#fig-book"><span class="tn">2</span>The Order Book</a></li><li><a href="#microstructure"><span class="tn">3</span>One Buy, Worked Over Time</a></li><li><a href="#tca-loop"><span class="tn">4</span>The TCA Loop</a></li><li><a href="#arch"><span class="tn">5</span>How It Fits Together</a></li><li><a href="#timeline"><span class="tn">6</span>Timeline of a Parent Order's Benchmarks</a></li><li><a href="#fig-cas-timeline"><span class="tn">7</span>How an NSE Day Ends</a></li><li><a href="#fig-uncross"><span class="tn">8</span>Striking the Close</a></li><li><a href="#fig-which"><span class="tn">9</span>Which One Should I Use?</a></li><li><a href="#fig-layers"><span class="tn">10</span>TCA at Every Level</a></li><li><a href="#fig-wheel"><span class="tn">11</span>One Turn of the Wheel</a></li><li><a href="#fig-ac-traj"><span class="tn">12</span>Optimal Schedules (Almgren–Chriss)</a></li><li><a href="#fig-frontier"><span class="tn">13</span>Cost Against Certainty</a></li><li><a href="#fig-vwap-twap"><span class="tn">14</span>VWAP Against TWAP</a></li><li><a href="#fig-four-prices"><span class="tn">15</span>Four Prices, Four Costs</a></li><li><a href="#markout-curves"><span class="tn">16</span>Markout Curves by Venue Archetype</a></li><li><a href="#fig-cost-curve"><span class="tn">17</span>The Cost Curve</a></li><li><a href="#pic-venues"><span class="tn">18</span>Run: Venue Markouts</a></li><li><a href="#pic-liq"><span class="tn">19</span>Run: Markouts by Liquidity Flag</a></li><li><a href="#pic-spreads"><span class="tn">20</span>Run: Spread Decomposition</a></li><li><a href="#pic-wheel"><span class="tn">21</span>Run: The Paired Wheel</a></li><li><a href="#pic-shortfall"><span class="tn">22</span>Run: Four Costs</a></li><li><a href="#pic-dist"><span class="tn">23</span>Run: Slippage Distribution</a></li><li><a href="#pic-recap"><span class="tn">24</span>Run: One Order, Fill by Fill</a></li><li><a href="#pic-volume"><span class="tn">25</span>Run: The Volume Curve</a></li><li><a href="#pic-schedule"><span class="tn">26</span>Run: A VWAP Order on Schedule</a></li></ol></div>
 </nav>
 
@@ -3964,6 +3966,14 @@ q)select n:count i, prevClose:avg vsPrevClose, open:avg vsOpen, availVwap:avg vs
   </div>
 </section>
 
+<!-- ───────────── COMMENTS ───────────── -->
+<section class="part" id="comments">
+  <h2>Comments</h2>
+  <p class="lead">Questions, corrections, results from your own runs of the stack, better q: leave them here. Comments are kept as GitHub Discussions on the <a href="https://github.com/rohanshiloh/exec-tca-stack/discussions">exec-tca-stack</a> repo, so you sign in with GitHub to post, and every thread stays public and searchable.</p>
+  <div class="giscus"></div>
+  <p class="notice" id="giscus-elsewhere">Comments load on the published copy of this document, at <a href="https://rohanshiloh.github.io/exec-tca-stack/#comments">rohanshiloh.github.io/exec-tca-stack</a>.</p>
+</section>
+
 <footer>
   <span class="ok">exec-tca-stack</span> — a complete execution-analysis tick stack in about 980 lines of q. Equities, regular hours, signed bps. Trilogy Part Two. Part One, <a href="https://rohanshiloh.github.io/order-trade-lifecycle/"><i>The Order &amp; Trade Lifecycle</i></a>, is the map; this is the territory; Part Three, <a href="https://rohanshiloh.github.io/tickerplant.ai/"><i>Sharded Ticks</i></a>, is the machine.
 </footer>
@@ -4052,6 +4062,23 @@ document.querySelectorAll('.code').forEach(function(box){
     try{navigator.clipboard.writeText(t).then(done,sel)}catch(e){sel()}
   });
 });
+</script>
+<script>
+/* giscus comments: only on GitHub Pages; elsewhere the note points there */
+(function(){
+  if(!/\.github\.io$/.test(location.hostname))return;
+  var note=document.getElementById('giscus-elsewhere'); if(note)note.hidden=true;
+  function theme(){var t='auto';try{t=localStorage.getItem('aof-theme')||'auto'}catch(e){} return t==='auto'?'preferred_color_scheme':t;}
+  var g=document.createElement('script'); g.src='https://giscus.app/client.js'; g.async=true; g.crossOrigin='anonymous';
+  var a={'repo':'rohanshiloh/exec-tca-stack','repo-id':'R_kgDOVvvCCw','category':'Comments','category-id':'DIC_kwDOVvvCC84DMRmx',
+    'mapping':'pathname','strict':'0','reactions-enabled':'1','emit-metadata':'0','input-position':'bottom','theme':theme(),'lang':'en','loading':'lazy'};
+  for(var k in a)g.setAttribute('data-'+k,a[k]);
+  document.querySelector('.giscus').appendChild(g);
+  /* follow the page's theme button */
+  var btn=document.getElementById('themebtn');
+  if(btn)btn.addEventListener('click',function(){var f=document.querySelector('iframe.giscus-frame');
+    if(f)f.contentWindow.postMessage({giscus:{setConfig:{theme:theme()}}},'https://giscus.app');});
+})();
 </script>
 
 </body>
