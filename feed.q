@@ -88,7 +88,8 @@ isCont:{ sessX[]<aucX0 };
 / every print carries a TAQ-style sale condition and a trade id. TAQ's field can hold
 / up to four codes and CTA leaves a regular trade blank; this feed uses UTP's: one
 / code per print, @ for a regular trade, 6 for the closing auction's print. The trade id
-/ starts from the clock in microseconds, so a restarted feed never reuses an old id.
+/ starts from the clock in microseconds, so a restarted feed normally begins past the
+/ old ids: one feed at a time, a clock not set back, under one id per microsecond.
 tidN:(`long$.z.p) div 1000;
 tids:{ r:tidN+til x; tidN::tidN+x; r };
 dayVol:{ x*36000*eVol 1.1 }[1];                 / about what one name trades in a day
