@@ -7,7 +7,10 @@
 .u.rep:{(.[;();:;].)each x};                         / set schemas from the subscription
 TP:$[count .z.x; first .z.x; ":5013"];
 .u.rep (hopen `$":",TP) ".u.sub[`;`]";               / all tables, all syms
-/ end of day, relayed by the chained tickerplant: start the new day empty
+/ end of day, relayed by the chained tickerplant: start the new day empty. An order
+/ still working at midnight loses its parent and algo-order rows, so its late fills
+/ drop out of the order-level scores (arrival, the wheel, peers); markouts and spreads,
+/ which need only the fill and the quotes, still count them.
 .u.end:{[d] {@[`.;x;0#]} each `quote`trade`ord`execs;
   @[;`sym;`g#] each `quote`trade`ord`execs;
   delete from `parent; delete from `algoOrd; delete from `alerts; delete from `venueAlerts;
