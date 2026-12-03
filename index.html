@@ -1508,7 +1508,7 @@ volcurve:{[trade] 0!select vol:sum size by bar:0D00:05:00 xbar time from trade }
       </div>
     </details>
     <details class="srcfile" id="src-beyond">
-      <summary><span class="fn">beyond.q</span><span class="role">beyond-vanilla benchmarks — the F labs</span><span class="lc">332 lines</span></summary>
+      <summary><span class="fn">beyond.q</span><span class="role">beyond-vanilla benchmarks — the F labs</span><span class="lc">333 lines</span></summary>
       <div class="body">
         <div class="desc">Robust arrival, fee-aware cost, the marketable/limited split, the PWP range, point-in-time bands, execution versus market, and percentile scoring. Defined from the root with explicit <code>.b.</code> names, because KDB-X does not fall back to the root for reads made inside a namespace.</div>
         <div class="code"><pre>/ exec-tca-stack : beyond-vanilla TCA  (the F labs; extends the .b namespace)
@@ -1611,8 +1611,9 @@ volcurve:{[trade] 0!select vol:sum size by bar:0D00:05:00 xbar time from trade }
 .b.pctScore:{[parent;execs]
   f:select parentOrderID,sym,side,lastPx,lastQty from execs where execType="F";
   / a fill whose parent arrived before the last end of day, which cleared parent,
-  / has no arrival mid to score against: leave it out rather than score a null
-  f:select from (f lj select arrivalMid by parentOrderID from parent) where not null arrivalMid;
+  / has no arrival mid to score against: leave it out rather than score a null.
+  / Join a plain keyed column: select arrivalMid by parentOrderID would give lists.
+  f:select from (f lj 1!select parentOrderID, arrivalMid from 0!parent) where not null arrivalMid;
   f:update szBucket:`sm`md`lg 0 300 500 bin lastQty,
            cost:1e4*.b.buyorsell[side]*(arrivalMid-lastPx)%arrivalMid from f;
   update pct:100*(rank cost)%count i by side, szBucket from f };
@@ -4188,8 +4189,9 @@ P78           AMZN B    0.1879276  1.004098   -0.81617</pre></div>
 .b.pctScore:{[parent;execs]
   f:select parentOrderID,sym,side,lastPx,lastQty from execs where execType="F";
 <span class="c">  / a fill whose parent arrived before the last end of day, which cleared parent,</span>
-<span class="c">  / has no arrival mid to score against: leave it out rather than score a null</span>
-  f:select from (f lj select arrivalMid by parentOrderID from parent) where not null arrivalMid;
+<span class="c">  / has no arrival mid to score against: leave it out rather than score a null.</span>
+<span class="c">  / Join a plain keyed column: select arrivalMid by parentOrderID would give lists.</span>
+  f:select from (f lj 1!select parentOrderID, arrivalMid from 0!parent) where not null arrivalMid;
   f:update szBucket:`sm`md`lg 0 300 500 bin lastQty,
            cost:1e4*.b.buyorsell[side]*(arrivalMid-lastPx)%arrivalMid from f;
   update pct:100*(rank cost)%count i by side, szBucket from f };

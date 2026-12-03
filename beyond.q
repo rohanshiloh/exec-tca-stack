@@ -98,8 +98,9 @@
 .b.pctScore:{[parent;execs]
   f:select parentOrderID,sym,side,lastPx,lastQty from execs where execType="F";
   / a fill whose parent arrived before the last end of day, which cleared parent,
-  / has no arrival mid to score against: leave it out rather than score a null
-  f:select from (f lj select arrivalMid by parentOrderID from parent) where not null arrivalMid;
+  / has no arrival mid to score against: leave it out rather than score a null.
+  / Join a plain keyed column: select arrivalMid by parentOrderID would give lists.
+  f:select from (f lj 1!select parentOrderID, arrivalMid from 0!parent) where not null arrivalMid;
   f:update szBucket:`sm`md`lg 0 300 500 bin lastQty,
            cost:1e4*.b.buyorsell[side]*(arrivalMid-lastPx)%arrivalMid from f;
   update pct:100*(rank cost)%count i by side, szBucket from f };
