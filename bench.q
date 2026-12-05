@@ -74,6 +74,24 @@ ivwapFast:{[trade;execs]
   vw:((0^e`cn)-0^s`cn)%(0^e`cv)-0^s`cv;                                    / 0%0 -> 0n: no prints
   update vwap:vw, slipBps:1e4*.b.buyorsell[side]*(vw-averageFillPrice)%vw from sp };
 
+/ the same window with the order's own fills taken out. Our fills print on the tape
+/ too, so the order sits inside its own benchmark: vwap = share*own + (1-share)*rest,
+/ which makes slipBps = (1-share)*slipExBps (times vwapEx%vwap, a hair from 1). At 100%
+/ of the window the plain slippage is zero by construction. vwapEx is everyone else's
+/ VWAP: null when no one else printed in the window.
+ivwapEx:{[trade;execs]
+  sp:0!select startTime:min time, endTime:max time, ownN:sum lastPx*lastQty, ownV:sum lastQty
+       by parentOrderID, sym, side from execs where execType="F";
+  c:update cn:sums px*size, cv:sums size by sym from select time,sym,px,size from trade;
+  c:update `g#sym from select sym,time,cn,cv from c;
+  e:aj[`sym`time; select sym, time:endTime+.b.tapeLag from sp; c];
+  s:aj[`sym`time; select sym, time:startTime-0D00:00:00.000000001 from sp; c];
+  wn:(0^e`cn)-0^s`cn; wv:(0^e`cv)-0^s`cv;                  / the whole window, ours included
+  sp:update averageFillPrice:ownN%ownV, vwap:wn%wv, share:?[wv>=ownV; ownV%wv; 0n],
+       vwapEx:?[wv>ownV; (wn-ownN)%wv-ownV; 0n], phi:.b.buyorsell side from sp;
+  select parentOrderID, sym, side, startTime, endTime, averageFillPrice, share, vwap, vwapEx,
+    slipBps:1e4*phi*(vwap-averageFillPrice)%vwap, slipExBps:1e4*phi*(vwapEx-averageFillPrice)%vwapEx from sp };
+
 / TWAP: mean mid over the same window (equal 100ms spacing ≈ time-weighted).
 twap:{[quote;sy;s;e] q:select bid,ask from quote where sym=sy, time within (s;e);
   $[count q; avg 0.5*q[`bid]+q`ask; 0n] };
@@ -151,13 +169,14 @@ dailyVol:{[trade] d:select vol:sum size by sym, day from .b.days trade;
 / print, or, for a day still trading, its last print so far.
 closePx:{[trade] 0!select closePx:last px by sym, day from .b.days trade };
 / each parent's own close: the first closing print in its sym at or after it arrived,
-/ which ends the day it arrived in. Still trading: the last print so far. (aj finds
-/ the last row at or before; on negated times that is the first at or after.)
+/ which ends the day it arrived in. Still trading: the last print so far, and closed
+/ is 0b, so a headline can keep only the parents whose day has ended. (aj finds the
+/ last row at or before; on negated times that is the first at or after.)
 parentClose:{[parent;trade]
   c:`sym`t xasc select sym, t:neg time, endPx:px from trade where cond=`$"6";
   p:aj[`sym`t; select parentOrderID, sym, t:neg arrivalTime from 0!parent; c];
   p:p lj select lastPx:last px by sym from trade;
-  1!select parentOrderID, endPx:lastPx^endPx from p };
+  1!select parentOrderID, closed:not null endPx, endPx:lastPx^endPx from p };
 
 / intraday volume curve (U-shape) in 5-minute buckets.
 volcurve:{[trade] 0!select vol:sum size by bar:0D00:05:00 xbar time from trade };

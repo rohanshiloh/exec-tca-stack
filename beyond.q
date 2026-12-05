@@ -28,16 +28,17 @@
         ?[lq="M"; .b.takerFee vn; 0f]]];            / dark: access fee; "I" free
   update spreadBps:1e4*.b.buyorsell[side]*(lastPx-mid0)%lastPx, feeBps:fee from f };
 
-/ ── F3 marketable vs limited ─────────────────────────────────────────────
+/ ── F3 market vs limit orders ────────────────────────────────────────────
 / VWAP over only the prints a limit order could have traded against
 .b.limVwap:{[trade;sy;startTime;endTime;side;lim]
   v:select px,size from trade where sym=sy, time within (startTime;endTime);
   v@:where $[side="B"; v[`px]<=lim; v[`px]>=lim];   / in-limit only
   $[count v; (v`size) wavg v`px; 0n] };
 
-/ one row per parent: marketable or limited, with its limit
+/ one row per parent: a market or a limit order, with its limit. A limit order
+/ can itself be marketable; this split is by order type, not by price.
 .b.cohort:{[ord]
-  update cohort:?[ordType="M";`marketable;`limited] from
+  update cohort:?[ordType="M";`market;`limit] from
     select ordType:last ordType, limitPx:last limitPx by parentOrderID from ord where msgType=`NEW, null algoOrderID };
 
 / ── F4 PWP and the achievable range ──────────────────────────────────────
@@ -132,7 +133,7 @@
   a:.b.algoArrival[algoOrd;execs] lj .b.cohort ord;
   select algoOrderID, parentOrderID, algo, slipBps,
          isTWAP:`float$algo=`TWAP, isPOV:`float$algo=`POV, isARRIVAL:`float$algo=`ARRIVAL,
-         isDARK:`float$algo=`DARK, limited:`float$cohort=`limited, sizeK:qty%10000
+         isDARK:`float$algo=`DARK, limited:`float$cohort=`limit, sizeK:qty%10000
     from a where not null slipBps, algo in .b.wheelAlgos };
 
 / one row per parent: the slippage it earned and the conditions it faced
@@ -142,7 +143,7 @@
   m:select passiveShare:avg liq="A", toxicShare:avg venue=`EDGX, darkShare:avg venue in `MLIT`INTL
       by parentOrderID from execs where execType="F";
   t:(a lj p) lj m;
-  select parentOrderID, slipBps, limited:`float$cohort=`limited, pov, sizeK:qty%10000,
+  select parentOrderID, slipBps, limited:`float$cohort=`limit, pov, sizeK:qty%10000,
          passiveShare, toxicShare, darkShare
     from t where not null slipBps, not null pov, pov<0w };
 

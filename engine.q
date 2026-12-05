@@ -50,6 +50,7 @@ HORIZONS:0D00:00:01 0D00:00:10 0D00:01:00;
 arrival:{ .b.arrival[parent;execs] };
 vwap:{ .b.ivwap[parent;trade;execs] };
 vwapFast:{ .b.ivwapFast[trade;execs] };
+vwapEx:{ .b.ivwapEx[trade;execs] };                   / the same, without the order's own fills
 markouts:{ .b.markout[execs;quote;HORIZONS] };
 scorecard:{ .b.scorecard markouts[] };
 spreads:{ .b.spreads[execs;quote;0D00:00:10] };
@@ -64,7 +65,7 @@ algoScorecard:{ .b.algoScorecard algoArrival[] };       / and per algo: what the
 robust:{ .b.robustArrival[parent;quote;0D00:00:01] };
 fees:{ .b.feeAware[execs;quote] };
 cohorts:{ arrival[] lj .b.cohort ord };
-limited:{ t:(vwap[] lj .b.cohort ord); t:select from t where cohort=`limited;
+limited:{ t:(vwap[] lj .b.cohort ord); t:select from t where cohort=`limit;
   g:.b.limVwap[trade];
   update inLimitVwap:g'[sym;startTime;endTime;side;limitPx] from t };
 pwp:{ .b.pwpTable[parent;trade;execs;0.2] };
@@ -83,7 +84,8 @@ costCurve:{[C] .b.costCurve[arrival[]; trade; C; 10] };      / C: fitC from §Ma
 brokerReport:{ .b.brokerReport[parent;execs;quote;trade] };
 / four-way shortfall: decision = the mid 5s before arrival, end = the close of the
 / simulated day the parent arrived in
-shortfall4:{ .b.shortfall4[parent;algoOrd;execs;quote;0D00:00:05; .b.parentClose[parent;trade]] };
+shortfall4:{ e:.b.parentClose[parent;trade];               / closed: the parent's day has ended
+  .b.shortfall4[parent;algoOrd;execs;quote;0D00:00:05;e] lj 1!select parentOrderID, closed from 0!e };
 dayBench:{ .b.dayBench[parent;execs;trade;refPx] };        / refPx: the close before day 0
 / the closing auctions: one print per name per day, found as in TAQ by its sale
 / condition (6 = closing print). jumpBps is how far the struck close sat from the

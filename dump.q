@@ -9,6 +9,8 @@ tcaQueries:(
   "tables[]!count each value each tables[]";
   "exec firstFill:min time, lastFill:max time from execs";
   "count parent";
+  "count algoOrd";
+  "select fills:count i, shares:sum lastQty from execs where execType=\"F\"";
   "select fillCount:count i, shares:sum lastQty by venue, liq from execs";
   "5#arrival[]";
   "select n:count i, avgSlip:avg slipBps, medSlip:med slipBps, devSlip:dev slipBps, avgFillRate:avg fillRate by side from arrival[]";
@@ -21,6 +23,8 @@ tcaQueries:(
   "select n:count i, maxDiff:max abs vwap-vwapF from vwap[] lj 1!select parentOrderID, vwapF:vwap from vwapFast[]";
   "\\t vwap[]";
   "\\t vwapFast[]";
+  "select n:count i, share:avg share, slip:avg slipBps, slipEx:avg slipExBps by shareBucket:0.2 xbar share from vwapEx[] where not null slipExBps";
+  "select n:count i, maxDiff:max abs vwap-vwapF, maxGap:max abs slipBps-(1-share)*slipExBps*vwapEx%vwap from (vwapEx[] lj 1!select parentOrderID, vwapF:vwap from vwapFast[]) where not null slipExBps";
   "5#pov[]";
   "select n:count i, avgPov:avg pov, medPov:med pov, maxPov:max pov from pov[]";
   "closes[]";
@@ -135,6 +139,10 @@ tcaQueries:(
   "costCurve fitC";
   "5#shortfall4[]";
   "select n:count i, ops:avg opsBps, timing:avg timingBps, execution:avg execBps, opp:avg oppBps, total:avg isBps, maxGap:max abs isBps-opsBps+timingBps+execBps+oppBps from shortfall4[]";
+  "select n:count i, ops:avg opsBps, timing:avg timingBps, execution:avg execBps, opp:avg oppBps, total:avg isBps from shortfall4[] where closed, not null decisionMid";
+  "sp:exec parentOrderID from (0!select algos:algo by parentOrderID from algoOrd) where 2=count each algos, all each algos in\\:`ARRIVAL`VWAP";
+  "ao:select from ((select from algoArrival[] where parentOrderID in sp) lj .b.parentClose[parent;trade]) where closed";
+  "select n:count i, fill:avg fillRate, filledBps:avg f, unfilledBps:avg u, totalBps:avg f+u by algo from update f:fillRate*0^slipBps, u:(1-fillRate)*1e4*(.b.buyorsell side)*(arrivalMid-endPx)%arrivalMid from ao";
   "ac:select sym, time, px from trade where cond=`$\"6\"";
   "pc:1!select parentOrderID, dayClose:{[s;t] first exec px from ac where sym=s, time>t}'[sym;arrivalTime] from 0!parent";
   "s4:shortfall4[] lj pc";
